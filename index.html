@@ -444,7 +444,7 @@
             </div>
 
             <!-- 終了画面 -->
-            <div id="sprint-result" class="hidden bg-white border border-orange-300 rounded-2xl p-8 text-center shadow-sm space-y-5">
+            <div id="sprint-result" class="hidden bg-white border border-orange-300 rounded-2xl p-6 sm:p-8 text-center shadow-sm space-y-5">
                 <div class="w-20 h-20 mx-auto stamp-bronze rounded-full flex items-center justify-center shadow-md">
                     <i data-lucide="trophy" class="w-10 h-10"></i>
                 </div>
@@ -456,7 +456,19 @@
                     </p>
                     <p class="text-xs text-slate-500 mt-2">自己ベスト：<span id="sprint-final-best">0</span> 問</p>
                 </div>
-                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+
+                <!-- 振り返り一覧（○／×・あなたの解答・正答例） -->
+                <div class="text-left border-t border-slate-200 pt-4 space-y-3">
+                    <h4 class="font-black text-slate-800 text-sm flex items-center gap-1.5">
+                        <i data-lucide="clipboard-list" class="w-4 h-4 text-orange-500"></i>
+                        今回の振り返り（○正解 ／ ×不正解・パス）
+                    </h4>
+                    <div id="sprint-review-list" class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                        <!-- JSで振り返りカードを生成 -->
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
                     <button onclick="claimStamp('bronze', 'sprint')" class="px-8 py-4 stamp-bronze font-black rounded-2xl shadow-md hover:opacity-95 transition text-base active:scale-95">
                         銅スタンプをゲット！
                     </button>
@@ -667,16 +679,24 @@
         ];
 
         const SPRINT_QUESTIONS = [
-            { subject: '理科', q: '「酸素」をアルファベット2文字（化学式）で？', answers: ['O2', 'o2', 'Ｏ２'], hint: 'Oのあとに2' },
-            { subject: '理科', q: '「水」の化学式は？', answers: ['H2O', 'h2o', 'Ｈ２Ｏ'], hint: 'Hと2とO' },
-            { subject: '理科', q: '電流の単位は？（カタカナ）', answers: ['アンペア', 'A', 'a'], hint: 'アからはじまる4文字' },
-            { subject: '社会', q: '江戸幕府を開いた人物は？', answers: ['徳川家康', 'とくがわいえやす'], hint: 'とくがわ〇〇〇〇' },
-            { subject: '社会', q: '日本で一番面積が大きい都道府県は？', answers: ['北海道', 'ほっかいどう'], hint: '一番北にある道' },
-            { subject: '社会', q: '日本で一番高い山は？', answers: ['富士山', 'ふじさん'], hint: '3776mの山' },
-            { subject: '英語', q: '「犬」を英語で？', answers: ['dog', 'DOG'], hint: 'dからはじまる3文字' },
-            { subject: '英語', q: '「本」を英語で？', answers: ['book', 'BOOK'], hint: 'bからはじまる4文字' },
-            { subject: '英語', q: '「学校」を英語で？', answers: ['school', 'SCHOOL'], hint: 'sからはじまる6文字' },
-            { subject: '国語', q: '「一石二〇」の〇に入る漢字は？', answers: ['鳥', 'とり'], hint: '空を飛ぶ生き物' }
+            { subject: '理科', q: '「酸素」をアルファベット2文字（化学式）で？', answers: ['O2', 'o2', 'Ｏ２'], displayAns: 'O2', hint: 'Oのあとに2' },
+            { subject: '理科', q: '「水」の化学式は？', answers: ['H2O', 'h2o', 'Ｈ２Ｏ'], displayAns: 'H2O', hint: 'Hと2とO' },
+            { subject: '理科', q: '電流の単位は？（カタカナ）', answers: ['アンペア', 'A', 'a'], displayAns: 'アンペア（A）', hint: 'アからはじまる4文字' },
+            { subject: '理科', q: '「二酸化炭素」の化学式は？', answers: ['CO2', 'co2', 'ＣＯ２'], displayAns: 'CO2', hint: 'CとOと2' },
+            { subject: '理科', q: '植物が光を受けてデンプンをつくる働きは？', answers: ['光合成', 'こうごうせい'], displayAns: '光合成', hint: '漢字3文字' },
+            { subject: '社会', q: '江戸幕府を開いた人物は？', answers: ['徳川家康', 'とくがわいえやす'], displayAns: '徳川家康', hint: 'とくがわ〇〇〇〇' },
+            { subject: '社会', q: '日本で一番面積が大きい都道府県は？', answers: ['北海道', 'ほっかいどう'], displayAns: '北海道', hint: '一番北にある道' },
+            { subject: '社会', q: '日本で一番高い山は？', answers: ['富士山', 'ふじさん'], displayAns: '富士山', hint: '3776mの山' },
+            { subject: '社会', q: '鎌倉幕府を開いた人物は？', answers: ['源頼朝', 'みなもとのよりとも'], displayAns: '源頼朝', hint: 'みなもとの〇〇〇〇' },
+            { subject: '社会', q: '日本の標準時子午線が通る東経は何度？（数字のみ）', answers: ['135', '135度', '東経135度'], displayAns: '135（東経135度）', hint: '兵庫県明石市を通る' },
+            { subject: '英語', q: '「犬」を英語で？', answers: ['dog', 'DOG'], displayAns: 'dog', hint: 'dからはじまる3文字' },
+            { subject: '英語', q: '「本」を英語で？', answers: ['book', 'BOOK'], displayAns: 'book', hint: 'bからはじまる4文字' },
+            { subject: '英語', q: '「学校」を英語で？', answers: ['school', 'SCHOOL'], displayAns: 'school', hint: 'sからはじまる6文字' },
+            { subject: '英語', q: '「りんご」を英語で？', answers: ['apple', 'APPLE'], displayAns: 'apple', hint: 'aからはじまる5文字' },
+            { subject: '国語', q: '「一石二〇」の〇に入る漢字は？', answers: ['鳥', 'とり'], displayAns: '鳥', hint: '空を飛ぶ生き物' },
+            { subject: '国語', q: '「十人十〇」の〇に入る漢字は？', answers: ['色', 'いろ'], displayAns: '色', hint: '赤・青・黄など' },
+            { subject: '数学', q: '三角形の内角の和は何度？（数字のみ）', answers: ['180', '180度'], displayAns: '180（180度）', hint: '90の2倍' },
+            { subject: '数学', q: '(-3) + (+8) の答えは？（数字のみ）', answers: ['5', '+5'], displayAns: '5（+5）', hint: '8ひく3' }
         ];
 
         const VOICE_QUESTIONS = [
@@ -1134,50 +1154,198 @@
         }
 
         /* =========================================================
-           5. Lv.1 ① ランダムガチャ
+           6. Lv.1 ② 60秒・用語スプリント（シャッフル＆振り返り対応）
         ========================================================= */
-        let gachaDeck = [];
-        let gachaIndex = 0;
-        let gachaScore = 0;
+        let sprintTimerId = null;
+        let sprintTimeLeft = 60;
+        let sprintScore = 0;
+        let sprintCurrentItem = null;
+        let sprintDeck = [];
+        let sprintDeckIndex = 0;
+        let sprintLastQuestion = null;
+        let sprintHistory = [];
 
-        function resetGachaView() {
-            document.getElementById('gacha-start').classList.remove('hidden');
-            document.getElementById('gacha-quiz').classList.add('hidden');
-            document.getElementById('gacha-result').classList.add('hidden');
+        // フィッシャー–イェーツ法によるシャッフル
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
         }
 
-        function startGacha() {
-            const capsule = document.getElementById('gacha-capsule');
-            capsule.classList.add('animate-gacha');
-            setTimeout(() => {
-                capsule.classList.remove('animate-gacha');
-                // ランダムに3問抽出
-                const shuffled = [...GACHA_QUESTIONS].sort(() => Math.random() - 0.5);
-                gachaDeck = shuffled.slice(0, 3);
-                gachaIndex = 0;
-                gachaScore = 0;
-                document.getElementById('gacha-start').classList.add('hidden');
-                document.getElementById('gacha-quiz').classList.remove('hidden');
-                renderGachaQuestion();
-            }, 600);
+        function refillSprintDeck() {
+            sprintDeck = shuffleArray(SPRINT_QUESTIONS);
+            // 再シャッフル時に直前の問題と先頭が同じにならないよう調整
+            if (sprintLastQuestion && sprintDeck.length > 1 && sprintDeck[0].q === sprintLastQuestion.q) {
+                [sprintDeck[0], sprintDeck[1]] = [sprintDeck[1], sprintDeck[0]];
+            }
+            sprintDeckIndex = 0;
         }
 
-        function renderGachaQuestion() {
-            const item = gachaDeck[gachaIndex];
-            document.getElementById('gacha-subject-badge').textContent = item.subject;
-            document.getElementById('gacha-q-num').textContent = gachaIndex + 1;
-            document.getElementById('gacha-progress').style.width = `${((gachaIndex + 1) / 3) * 100}%`;
-            document.getElementById('gacha-question-text').textContent = item.q;
-            document.getElementById('gacha-feedback').classList.add('hidden');
+        function resetSprintView() {
+            document.getElementById('sprint-start').classList.remove('hidden');
+            document.getElementById('sprint-play').classList.add('hidden');
+            document.getElementById('sprint-result').classList.add('hidden');
+            const best = localStorage.getItem(STORAGE_KEY_SPRINT_BEST) || '0';
+            document.getElementById('sprint-best-display').textContent = best;
+        }
 
-            const choicesEl = document.getElementById('gacha-choices');
-            choicesEl.innerHTML = '';
-            item.choices.forEach((choice, idx) => {
-                const btn = document.createElement('button');
-                btn.className = 'gacha-choice-btn p-4 rounded-xl border-2 border-slate-200 hover:border-amber-400 hover:bg-amber-50 font-bold text-slate-800 text-left transition active:scale-[0.98]';
-                btn.textContent = choice;
-                btn.onclick = () => checkGachaAnswer(idx);
-                choicesEl.appendChild(btn);
+        function startSprint() {
+            sprintTimeLeft = 60;
+            sprintScore = 0;
+            sprintHistory = [];
+            sprintLastQuestion = null;
+            refillSprintDeck();
+
+            document.getElementById('sprint-score').textContent = '0';
+            document.getElementById('sprint-timer').textContent = '60';
+            document.getElementById('sprint-msg').textContent = '';
+            document.getElementById('sprint-start').classList.add('hidden');
+            document.getElementById('sprint-result').classList.add('hidden');
+            document.getElementById('sprint-play').classList.remove('hidden');
+
+            nextSprintQuestion(false);
+            document.getElementById('sprint-input').focus();
+
+            if (sprintTimerId) clearInterval(sprintTimerId);
+            sprintTimerId = setInterval(() => {
+                sprintTimeLeft--;
+                document.getElementById('sprint-timer').textContent = sprintTimeLeft;
+                if (sprintTimeLeft <= 0) {
+                    finishSprint();
+                }
+            }, 1000);
+        }
+
+        // recordAsPass: パスボタンから呼ばれた場合は履歴に×として記録する
+        function nextSprintQuestion(recordAsPass = true) {
+            if (recordAsPass && sprintCurrentItem) {
+                sprintHistory.push({
+                    subject: sprintCurrentItem.subject,
+                    q: sprintCurrentItem.q,
+                    userAns: '（パス）',
+                    correctAns: sprintCurrentItem.displayAns,
+                    isCorrect: false
+                });
+            }
+
+            if (sprintDeckIndex >= sprintDeck.length) {
+                refillSprintDeck();
+            }
+
+            sprintCurrentItem = sprintDeck[sprintDeckIndex];
+            sprintLastQuestion = sprintCurrentItem;
+            sprintDeckIndex++;
+
+            document.getElementById('sprint-subject').textContent = sprintCurrentItem.subject;
+            document.getElementById('sprint-question').textContent = sprintCurrentItem.q;
+            document.getElementById('sprint-hint-text').classList.add('hidden');
+            document.getElementById('sprint-input').value = '';
+            document.getElementById('sprint-input').focus();
+        }
+
+        function showSprintHint() {
+            if (!sprintCurrentItem) return;
+            const hint = document.getElementById('sprint-hint-text');
+            hint.textContent = `ヒント：${sprintCurrentItem.hint}`;
+            hint.classList.remove('hidden');
+        }
+
+        function submitSprintAnswer(e) {
+            e.preventDefault();
+            if (!sprintCurrentItem) return;
+            const val = document.getElementById('sprint-input').value.trim();
+            if (!val) return;
+
+            const normalized = val.toLowerCase();
+            const isCorrect = sprintCurrentItem.answers.some(a => a.toLowerCase() === normalized);
+            const msgEl = document.getElementById('sprint-msg');
+
+            // 履歴に記録
+            sprintHistory.push({
+                subject: sprintCurrentItem.subject,
+                q: sprintCurrentItem.q,
+                userAns: val,
+                correctAns: sprintCurrentItem.displayAns,
+                isCorrect: isCorrect
+            });
+
+            if (isCorrect) {
+                sprintScore++;
+                document.getElementById('sprint-score').textContent = sprintScore;
+                msgEl.textContent = '⭕ 正解！次！';
+                msgEl.className = 'font-bold h-5 text-emerald-600';
+                nextSprintQuestion(false);
+            } else {
+                msgEl.textContent = `❌ おしい！正解は「${sprintCurrentItem.displayAns}」`;
+                msgEl.className = 'font-bold h-5 text-rose-500';
+                nextSprintQuestion(false);
+            }
+        }
+
+        function finishSprint() {
+            clearInterval(sprintTimerId);
+            sprintTimerId = null;
+
+            const prevBest = parseInt(localStorage.getItem(STORAGE_KEY_SPRINT_BEST) || '0', 10);
+            const isNew = sprintScore > prevBest;
+            if (isNew) {
+                localStorage.setItem(STORAGE_KEY_SPRINT_BEST, String(sprintScore));
+            }
+
+            document.getElementById('sprint-play').classList.add('hidden');
+            document.getElementById('sprint-result').classList.remove('hidden');
+            document.getElementById('sprint-final-score').textContent = sprintScore;
+            document.getElementById('sprint-final-best').textContent = isNew ? sprintScore : prevBest;
+            document.getElementById('sprint-new-record').classList.toggle('hidden', !isNew);
+
+            renderSprintReview();
+            lucide.createIcons();
+        }
+
+        function renderSprintReview() {
+            const listEl = document.getElementById('sprint-review-list');
+            listEl.innerHTML = '';
+
+            if (sprintHistory.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-4 bg-slate-50 rounded-xl">今回は解答した問題がありませんでした。</p>';
+                return;
+            }
+
+            sprintHistory.forEach((item) => {
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-xl border text-xs sm:text-sm flex items-start gap-3 ${
+                    item.isCorrect
+                        ? 'bg-emerald-50/60 border-emerald-200'
+                        : 'bg-rose-50/60 border-rose-200'
+                }`;
+
+                const badge = document.createElement('div');
+                badge.className = `w-7 h-7 rounded-full flex items-center justify-center font-black shrink-0 text-sm ${
+                    item.isCorrect
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-rose-500 text-white'
+                }`;
+                badge.textContent = item.isCorrect ? '○' : '×';
+
+                const body = document.createElement('div');
+                body.className = 'flex-1 space-y-1';
+                body.innerHTML = `
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">${item.subject}</span>
+                        <span class="font-bold text-slate-800">${item.q}</span>
+                    </div>
+                    <div class="text-[11px] sm:text-xs flex flex-wrap gap-x-4 gap-y-0.5 text-slate-600">
+                        <span>あなた：<strong class="${item.isCorrect ? 'text-emerald-700' : 'text-rose-600'}">${item.userAns}</strong></span>
+                        <span>正答例：<strong class="text-slate-900">${item.correctAns}</strong></span>
+                    </div>
+                `;
+
+                card.appendChild(badge);
+                card.appendChild(body);
+                listEl.appendChild(card);
             });
         }
 
