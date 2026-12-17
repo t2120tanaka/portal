@@ -1,1717 +1,1041 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>スタディ・ステップ | 家庭学習サポートポータル</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts (Noto Sans JP) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        body {
-            font-family: 'Noto Sans JP', sans-serif;
-            background-color: #f8fafc;
-            color: #1e293b;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        /* スタンプのグレード別スタイル */
-        .stamp-bronze {
-            background: linear-gradient(135deg, #f59e0b, #b45309);
-            color: white;
-            box-shadow: 0 2px 4px rgba(180, 83, 9, 0.3);
-        }
-        .stamp-silver {
-            background: linear-gradient(135deg, #94a3b8, #475569);
-            color: white;
-            box-shadow: 0 2px 4px rgba(71, 85, 105, 0.3);
-        }
-        .stamp-gold {
-            background: linear-gradient(135deg, #fbbf24, #d97706);
-            color: white;
-            box-shadow: 0 2px 8px rgba(217, 119, 6, 0.45);
-        }
-
-        /* 紙吹雪（Confetti）用アニメーション */
-        .confetti-piece {
-            position: fixed;
-            top: -20px;
-            z-index: 9999;
-            pointer-events: none;
-            animation: confetti-fall linear forwards;
-        }
-        @keyframes confetti-fall {
-            0% {
-                transform: translateY(0) rotate(0deg);
-                opacity: 1;
-            }
-            100% {
-                transform: translateY(105vh) rotate(720deg);
-                opacity: 0;
-            }
-        }
-
-        /* ガチャ演出 */
-        @keyframes gacha-shake {
-            0%, 100% { transform: rotate(0deg) scale(1); }
-            20% { transform: rotate(-10deg) scale(1.05); }
-            40% { transform: rotate(10deg) scale(1.05); }
-            60% { transform: rotate(-8deg) scale(1.08); }
-            80% { transform: rotate(8deg) scale(1.08); }
-        }
-        .animate-gacha {
-            animation: gacha-shake 0.6s ease-in-out;
-        }
-
-        /* ノート風背景（Lv.3） */
-        .notebook-paper {
-            background-color: #ffffff;
-            background-image: linear-gradient(#e2e8f0 1px, transparent 1px);
-            background-size: 100% 2.2rem;
-            line-height: 2.2rem;
-        }
-
-        /* マイク録音中パルス */
-        @keyframes pulse-ring {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
-            70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-        }
-        .mic-recording {
-            animation: pulse-ring 1.5s infinite;
-        }
-
-        /* スムーズな画面表示 */
-        .view-fade {
-            animation: fadeIn 0.25s ease-out;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>家庭学習サポートポータル</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+    body { font-family: 'Noto Sans JP', sans-serif; }
+    .stamp-copper { background: linear-gradient(135deg, #d97706, #92400e); color: white; }
+    .stamp-silver { background: linear-gradient(135deg, #94a3b8, #475569); color: white; }
+    .stamp-gold { background: linear-gradient(135deg, #facc15, #ca8a04); color: #422006; }
+    .confetti-piece {
+      position: fixed; width: 10px; height: 10px; top: -10px; z-index: 9999;
+      animation: fall 2.4s linear forwards; pointer-events: none;
+    }
+    @keyframes fall {
+      to { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+    .notebook-bg {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent,
+        transparent 31px,
+        #e2e8f0 32px
+      );
+      line-height: 32px;
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 min-h-screen">
 
-    <!-- ヘッダー（全画面共通） -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
-        <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <!-- ホームへ戻るボタン（サブ画面表示時のみ表示） -->
-                <button id="btn-back-home" onclick="navigateTo('home')" class="hidden flex items-center gap-1 text-slate-600 hover:text-indigo-600 font-bold bg-slate-100 hover:bg-indigo-50 px-3 py-1.5 rounded-full transition text-sm">
-                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                    <span>ホーム</span>
-                </button>
-                <div id="header-brand" class="flex items-center gap-2 cursor-pointer" onclick="navigateTo('home')">
-                    <div class="w-9 h-9 bg-indigo-600 text-white rounded-xl flex items-center justify-center shadow-sm">
-                        <i data-lucide="sparkles" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h1 class="font-black text-slate-800 text-base leading-tight">スタディ・ステップ</h1>
-                        <p class="text-[10px] text-slate-500 font-medium">家庭学習サポートポータル</p>
-                    </div>
-                </div>
-            </div>
-            <div class="flex items-center gap-2 text-xs font-bold">
-                <span class="hidden sm:inline-flex items-center gap-1 bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-full">
-                    <i data-lucide="flame" class="w-3.5 h-3.5 text-orange-500"></i>
-                    <span id="header-streak">0</span>日連続
-                </span>
-            </div>
+  <!-- ヘッダー -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2 cursor-pointer" onclick="showView('home')">
+        <span class="text-2xl">📚</span>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight text-indigo-700">家庭学習サポートポータル</h1>
+          <p class="text-[11px] text-slate-500">1分からのスモールステップ自主学習</p>
         </div>
-    </header>
-
-    <!-- メインコンテンツ領域 -->
-    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6">
-
-        <!-- ========================================== -->
-        <!-- 1. ホーム画面（ポータル） -->
-        <!-- ========================================== -->
-        <section id="view-home" class="view-fade space-y-6">
-
-            <!-- みんなのがんばり リアルタイム・カウンター -->
-            <div class="bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 rounded-2xl p-4 sm:p-5 text-white shadow-md">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center shrink-0">
-                            <i data-lucide="users" class="w-5 h-5 text-white"></i>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="inline-block w-2 h-2 bg-emerald-300 rounded-full animate-pulse"></span>
-                                <h2 class="font-bold text-sm sm:text-base">みんなのがんばりカウンター</h2>
-                            </div>
-                            <p class="text-[11px] text-blue-100 mt-0.5">※プロトタイプ版：現在は端末内データ＋デモ表示です</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-3 sm:gap-5 bg-white/15 backdrop-blur rounded-xl px-4 py-2.5">
-                        <div class="text-center">
-                            <div class="text-[10px] text-blue-100 font-medium">今日のみんなのスタンプ</div>
-                            <div class="text-lg sm:text-xl font-black"><span id="counter-today-stamps">128</span><span class="text-xs font-normal ml-0.5">個</span></div>
-                        </div>
-                        <div class="w-px h-8 bg-white/25"></div>
-                        <div class="text-center">
-                            <div class="text-[10px] text-blue-100 font-medium">今、学習中の仲間</div>
-                            <div class="text-lg sm:text-xl font-black"><span id="counter-active-users">14</span><span class="text-xs font-normal ml-0.5">人</span></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- アプリ選択メニュー（3段階） -->
-            <div class="space-y-4">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                        <i data-lucide="gamepad-2" class="w-5 h-5 text-indigo-600"></i>
-                        今日のミッションを選ぼう！
-                    </h2>
-                    <span class="text-xs text-slate-500 font-medium">上位レベルでスタンプが進化✨</span>
-                </div>
-
-                <!-- Lv.1 銅スタンプ -->
-                <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <span class="stamp-bronze text-xs font-black px-2.5 py-1 rounded-full flex items-center gap-1">
-                                <i data-lucide="medal" class="w-3.5 h-3.5"></i> Lv.1 銅スタンプ
-                            </span>
-                            <span class="text-xs font-bold text-amber-900">まずは1分！スマホだけでOK</span>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <button onclick="navigateTo('gacha')" class="text-left bg-white hover:bg-amber-50 border border-amber-200 rounded-xl p-4 shadow-sm hover:shadow transition group active:scale-[0.99]">
-                            <div class="flex items-start gap-3">
-                                <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
-                                    <i data-lucide="dices" class="w-6 h-6"></i>
-                                </div>
-                                <div>
-                                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">① 1日3問だけ・ランダムガチャ</h3>
-                                    <p class="text-xs text-slate-500 mt-1">5教科から基礎問題が3問だけ出る！スキマ時間にサクッと挑戦。</p>
-                                </div>
-                            </div>
-                        </button>
-
-                        <button onclick="navigateTo('sprint')" class="text-left bg-white hover:bg-amber-50 border border-amber-200 rounded-xl p-4 shadow-sm hover:shadow transition group active:scale-[0.99]">
-                            <div class="flex items-start gap-3">
-                                <div class="w-11 h-11 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
-                                    <i data-lucide="timer" class="w-6 h-6"></i>
-                                </div>
-                                <div>
-                                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">② 60秒・用語スプリント</h3>
-                                    <p class="text-xs text-slate-500 mt-1">タイピング＆フリックで制限時間内に何問答えられるかアタック！</p>
-                                </div>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Lv.2 銀スタンプ -->
-                <div class="bg-slate-100/80 border border-slate-300/80 rounded-2xl p-4 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <span class="stamp-silver text-xs font-black px-2.5 py-1 rounded-full flex items-center gap-1">
-                                <i data-lucide="mic" class="w-3.5 h-3.5"></i> Lv.2 銀スタンプ
-                            </span>
-                            <span class="text-xs font-bold text-slate-700">3分でアウトプット！声に出して覚えよう</span>
-                        </div>
-                    </div>
-                    <button onclick="navigateTo('voice')" class="w-full text-left bg-white hover:bg-slate-50 border border-slate-300 rounded-xl p-4 shadow-sm hover:shadow transition group active:scale-[0.99]">
-                        <div class="flex items-start gap-3">
-                            <div class="w-11 h-11 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
-                                <i data-lucide="mic" class="w-6 h-6"></i>
-                            </div>
-                            <div class="flex-1">
-                                <div class="flex items-center justify-between">
-                                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">③ 声で答える「高速・一問一答」</h3>
-                                    <span class="hidden sm:inline-block text-[10px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">音声入力対応</span>
-                                </div>
-                                <p class="text-xs text-slate-500 mt-1">マイクを押して声で解答！書くのが面倒な日でもバッチリ復習（テキスト入力も可）。</p>
-                            </div>
-                        </div>
-                    </button>
-                </div>
-
-                <!-- Lv.3 金スタンプ -->
-                <div class="bg-yellow-50/80 border border-yellow-300 rounded-2xl p-4 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <span class="stamp-gold text-xs font-black px-2.5 py-1 rounded-full flex items-center gap-1">
-                                <i data-lucide="crown" class="w-3.5 h-3.5"></i> Lv.3 金スタンプ
-                            </span>
-                            <span class="text-xs font-bold text-yellow-900">しっかり10分！ノート1ページ仕上げよう</span>
-                        </div>
-                    </div>
-                    <button onclick="navigateTo('note')" class="w-full text-left bg-white hover:bg-yellow-50 border border-yellow-300 rounded-xl p-4 shadow-sm hover:shadow transition group active:scale-[0.99]">
-                        <div class="flex items-start gap-3">
-                            <div class="w-11 h-11 rounded-xl bg-yellow-100 text-yellow-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
-                                <i data-lucide="book-open" class="w-6 h-6"></i>
-                            </div>
-                            <div class="flex-1">
-                                <div class="flex items-center justify-between">
-                                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">④ ノート1ページ・自主学習ジェネレーター</h3>
-                                    <span class="hidden sm:inline-block text-[10px] font-bold bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full">最高ランク</span>
-                                </div>
-                                <p class="text-xs text-slate-500 mt-1">学年・教科・単元を選ぶだけ！そのままノートに写せる基礎問題と解答・解説が出ます。</p>
-                            </div>
-                        </div>
-                    </button>
-                </div>
-            </div>
-
-            <!-- 学習カレンダー＆スタンプ実績 -->
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                    <div>
-                        <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                            <i data-lucide="calendar-days" class="w-5 h-5 text-indigo-600"></i>
-                            <span id="calendar-month-title">2026年12月</span> の学習スタンプ
-                        </h2>
-                        <p class="text-xs text-slate-500 mt-0.5">同じ日に上位レベルをクリアすると、スタンプがグレードアップ！</p>
-                    </div>
-                    <!-- 集計バッジ -->
-                    <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-                        <span class="bg-orange-50 text-orange-700 border border-orange-200 px-2.5 py-1 rounded-lg flex items-center gap-1">
-                            <i data-lucide="flame" class="w-3.5 h-3.5"></i> 連続 <span id="stat-streak">0</span>日
-                        </span>
-                        <span class="bg-yellow-50 text-yellow-800 border border-yellow-200 px-2.5 py-1 rounded-lg">
-                            金 <span id="stat-gold">0</span>
-                        </span>
-                        <span class="bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-lg">
-                            銀 <span id="stat-silver">0</span>
-                        </span>
-                        <span class="bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg">
-                            銅 <span id="stat-bronze">0</span>
-                        </span>
-                    </div>
-                </div>
-
-                <!-- 曜日ヘッダー -->
-                <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs font-bold text-slate-400">
-                    <div class="text-rose-500">日</div>
-                    <div>月</div>
-                    <div>火</div>
-                    <div>水</div>
-                    <div>木</div>
-                    <div>金</div>
-                    <div class="text-blue-500">土</div>
-                </div>
-
-                <!-- カレンダー本体 -->
-                <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2">
-                    <!-- JSで動的生成 -->
-                </div>
-
-                <div class="flex justify-end pt-2">
-                    <button onclick="resetDemoData()" class="text-[11px] text-slate-400 hover:text-rose-500 transition underline">
-                        スタンプ記録をリセット（テスト用）
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- ========================================== -->
-        <!-- 2. Lv.1 ① 1日3問だけ・全教科ランダムガチャ -->
-        <!-- ========================================== -->
-        <section id="view-gacha" class="hidden view-fade space-y-5">
-            <div class="flex items-center gap-2">
-                <span class="stamp-bronze text-xs font-black px-2.5 py-1 rounded-full">Lv.1 銅スタンプ</span>
-                <h2 class="text-xl font-black text-slate-800">1日3問だけ・ランダムガチャ</h2>
-            </div>
-
-            <!-- スタート画面 -->
-            <div id="gacha-start" class="bg-white border border-amber-200 rounded-2xl p-8 text-center shadow-sm space-y-5">
-                <div id="gacha-capsule" class="w-24 h-24 mx-auto bg-gradient-to-br from-amber-300 to-orange-500 rounded-full flex items-center justify-center shadow-lg border-4 border-white">
-                    <i data-lucide="dices" class="w-12 h-12 text-white"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-black text-slate-800">今日の3問を引き当てよう！</h3>
-                    <p class="text-sm text-slate-500 mt-1">国語・数学・英語・理科・社会から<br>基礎的な一問一答がランダムで3問出題されます。</p>
-                </div>
-                <button onclick="startGacha()" class="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black rounded-2xl shadow-md hover:shadow-lg transition text-lg active:scale-95">
-                    ガチャを回す！
-                </button>
-            </div>
-
-            <!-- 問題画面 -->
-            <div id="gacha-quiz" class="hidden bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
-                <div class="flex items-center justify-between">
-                    <span id="gacha-subject-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-100 text-indigo-700">教科</span>
-                    <span class="text-sm font-black text-slate-500">第 <span id="gacha-q-num">1</span> / 3 問</span>
-                </div>
-                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                    <div id="gacha-progress" class="bg-amber-500 h-full transition-all duration-300" style="width: 33%"></div>
-                </div>
-                <p id="gacha-question-text" class="text-lg sm:text-xl font-bold text-slate-800 leading-relaxed py-2"></p>
-
-                <div id="gacha-choices" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <!-- 4択ボタンをJSで生成 -->
-                </div>
-
-                <!-- フィードバック領域 -->
-                <div id="gacha-feedback" class="hidden rounded-xl p-4 space-y-2 border">
-                    <div class="flex items-center gap-2 font-black text-base" id="gacha-fb-title"></div>
-                    <p class="text-sm text-slate-700" id="gacha-fb-desc"></p>
-                    <button id="gacha-next-btn" onclick="nextGachaQuestion()" class="mt-2 w-full sm:w-auto px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-sm transition">
-                        次の問題へ
-                    </button>
-                </div>
-            </div>
-
-            <!-- 完了画面 -->
-            <div id="gacha-result" class="hidden bg-white border border-amber-300 rounded-2xl p-8 text-center shadow-sm space-y-5">
-                <div class="w-20 h-20 mx-auto stamp-bronze rounded-full flex items-center justify-center shadow-md">
-                    <i data-lucide="medal" class="w-10 h-10"></i>
-                </div>
-                <div>
-                    <h3 class="text-2xl font-black text-slate-800">3問クリア！おつかれさま！</h3>
-                    <p class="text-base font-bold text-amber-700 mt-1">スコア：<span id="gacha-score">0</span> / 3 問正解</p>
-                    <p class="text-xs text-slate-500 mt-2">少しずつでも毎日続けるのが最強の勉強法です！</p>
-                </div>
-                <button onclick="claimStamp('bronze', 'gacha')" class="w-full sm:w-auto px-8 py-4 stamp-bronze font-black rounded-2xl shadow-md hover:opacity-95 transition text-base active:scale-95">
-                    クリア！銅スタンプをゲット
-                </button>
-            </div>
-        </section>
-
-        <!-- ========================================== -->
-        <!-- 3. Lv.1 ② 60秒・用語スプリント -->
-        <!-- ========================================== -->
-        <section id="view-sprint" class="hidden view-fade space-y-5">
-            <div class="flex items-center gap-2">
-                <span class="stamp-bronze text-xs font-black px-2.5 py-1 rounded-full">Lv.1 銅スタンプ</span>
-                <h2 class="text-xl font-black text-slate-800">60秒・用語スプリント</h2>
-            </div>
-
-            <!-- スタート画面 -->
-            <div id="sprint-start" class="bg-white border border-orange-200 rounded-2xl p-8 text-center shadow-sm space-y-5">
-                <div class="w-20 h-20 mx-auto bg-orange-100 text-orange-600 rounded-full flex items-center justify-center">
-                    <i data-lucide="timer" class="w-10 h-10"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-black text-slate-800">60秒間で何問答えられる？</h3>
-                    <p class="text-sm text-slate-500 mt-1">理科・社会・英語の基礎用語をタイピング／フリックで解答しよう！</p>
-                    <div class="inline-block mt-3 bg-orange-50 text-orange-800 border border-orange-200 px-4 py-1.5 rounded-full text-xs font-bold">
-                        自己ベスト：<span id="sprint-best-display">0</span> 問
-                    </div>
-                </div>
-                <button onclick="startSprint()" class="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black rounded-2xl shadow-md transition text-lg active:scale-95">
-                    スタート！（60秒）
-                </button>
-            </div>
-
-            <!-- プレイ画面 -->
-            <div id="sprint-play" class="hidden bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2 font-black text-rose-600 text-lg bg-rose-50 px-3 py-1 rounded-full border border-rose-200">
-                        <i data-lucide="clock" class="w-5 h-5"></i>
-                        <span id="sprint-timer">60</span>秒
-                    </div>
-                    <div class="text-sm font-black text-slate-700 bg-slate-100 px-3 py-1 rounded-full">
-                        正解：<span id="sprint-score" class="text-orange-600">0</span> 問
-                    </div>
-                </div>
-
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 text-center space-y-2">
-                    <span id="sprint-subject" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700">教科</span>
-                    <p id="sprint-question" class="text-lg sm:text-xl font-bold text-slate-800"></p>
-                    <p id="sprint-hint-text" class="hidden text-xs font-bold text-indigo-600 bg-indigo-50 inline-block px-3 py-1 rounded-full"></p>
-                </div>
-
-                <form onsubmit="submitSprintAnswer(event)" class="flex gap-2">
-                    <input id="sprint-input" type="text" autocomplete="off" placeholder="答えを入力（Enterで送信）"
-                        class="flex-1 border-2 border-slate-300 focus:border-orange-500 focus:outline-none rounded-xl px-4 py-3 text-base font-bold">
-                    <button type="submit" class="px-5 py-3 bg-orange-500 hover:bg-orange-600 text-white font-black rounded-xl transition shrink-0">
-                        送信
-                    </button>
-                </form>
-
-                <div class="flex items-center justify-between text-xs">
-                    <div id="sprint-msg" class="font-bold h-5"></div>
-                    <div class="flex gap-2">
-                        <button type="button" onclick="showSprintHint()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition">
-                            ヒント
-                        </button>
-                        <button type="button" onclick="nextSprintQuestion()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition">
-                            パス
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 終了画面 -->
-            <div id="sprint-result" class="hidden bg-white border border-orange-300 rounded-2xl p-6 sm:p-8 text-center shadow-sm space-y-5">
-                <div class="w-20 h-20 mx-auto stamp-bronze rounded-full flex items-center justify-center shadow-md">
-                    <i data-lucide="trophy" class="w-10 h-10"></i>
-                </div>
-                <div>
-                    <h3 class="text-2xl font-black text-slate-800">タイムアップ！</h3>
-                    <p class="text-3xl font-black text-orange-600 mt-2"><span id="sprint-final-score">0</span> <span class="text-base text-slate-600">問正解</span></p>
-                    <p id="sprint-new-record" class="hidden inline-block mt-2 text-xs font-black bg-rose-100 text-rose-600 px-3 py-1 rounded-full">
-                        自己ベスト更新！すごい！
-                    </p>
-                    <p class="text-xs text-slate-500 mt-2">自己ベスト：<span id="sprint-final-best">0</span> 問</p>
-                </div>
-
-                <!-- 振り返り一覧（○／×・あなたの解答・正答例） -->
-                <div class="text-left border-t border-slate-200 pt-4 space-y-3">
-                    <h4 class="font-black text-slate-800 text-sm flex items-center gap-1.5">
-                        <i data-lucide="clipboard-list" class="w-4 h-4 text-orange-500"></i>
-                        今回の振り返り（○正解 ／ ×不正解・パス）
-                    </h4>
-                    <div id="sprint-review-list" class="space-y-2 max-h-72 overflow-y-auto pr-1">
-                        <!-- JSで振り返りカードを生成 -->
-                    </div>
-                </div>
-
-                <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-                    <button onclick="claimStamp('bronze', 'sprint')" class="px-8 py-4 stamp-bronze font-black rounded-2xl shadow-md hover:opacity-95 transition text-base active:scale-95">
-                        銅スタンプをゲット！
-                    </button>
-                    <button onclick="startSprint()" class="px-6 py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl transition text-sm">
-                        もう1回挑戦する
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- ========================================== -->
-        <!-- 4. Lv.2 ③ 声で答える「高速・一問一答」 -->
-        <!-- ========================================== -->
-        <section id="view-voice" class="hidden view-fade space-y-5">
-            <div class="flex items-center gap-2">
-                <span class="stamp-silver text-xs font-black px-2.5 py-1 rounded-full">Lv.2 銀スタンプ</span>
-                <h2 class="text-xl font-black text-slate-800">声で答える「高速・一問一答」</h2>
-            </div>
-
-            <!-- スタート画面 -->
-            <div id="voice-start" class="bg-white border border-slate-300 rounded-2xl p-8 text-center shadow-sm space-y-5">
-                <div class="w-20 h-20 mx-auto bg-slate-200 text-slate-700 rounded-full flex items-center justify-center">
-                    <i data-lucide="mic" class="w-10 h-10"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-black text-slate-800">マイクに向かって声で答えよう！（全4問）</h3>
-                    <p class="text-sm text-slate-500 mt-1">書くのが面倒な日でも声ならラクラク。<br>マイクが使えない環境では「テキスト入力」に切り替えられます。</p>
-                </div>
-                <button onclick="startVoiceQuiz()" class="w-full sm:w-auto px-8 py-4 bg-slate-700 hover:bg-slate-800 text-white font-black rounded-2xl shadow-md transition text-lg active:scale-95">
-                    スタートする
-                </button>
-            </div>
-
-            <!-- クイズ画面 -->
-            <div id="voice-play" class="hidden bg-white border border-slate-300 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
-                <div class="flex items-center justify-between">
-                    <span id="voice-subject" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-200 text-slate-700">教科</span>
-                    <span class="text-sm font-black text-slate-500">第 <span id="voice-q-num">1</span> / 4 問</span>
-                </div>
-
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 text-center">
-                    <p id="voice-question" class="text-lg sm:text-xl font-bold text-slate-800"></p>
-                </div>
-
-                <!-- 音声モード領域 -->
-                <div id="voice-mode-mic" class="flex flex-col items-center space-y-3 py-2">
-                    <button id="btn-mic" onclick="toggleSpeechRecognition()" class="w-20 h-20 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow-lg transition">
-                        <i data-lucide="mic" class="w-9 h-9"></i>
-                    </button>
-                    <p id="mic-status" class="text-sm font-bold text-slate-600">マイクボタンを押して答えてね</p>
-                    <p id="mic-transcript" class="text-xs text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full min-h-[24px] hidden"></p>
-                </div>
-
-                <!-- テキスト代替モード領域 -->
-                <form id="voice-mode-text" onsubmit="submitVoiceTextAnswer(event)" class="hidden flex gap-2 py-2">
-                    <input id="voice-text-input" type="text" placeholder="ここに答えを入力" class="flex-1 border-2 border-slate-300 focus:border-slate-600 focus:outline-none rounded-xl px-4 py-3 font-bold">
-                    <button type="submit" class="px-5 py-3 bg-slate-700 text-white font-bold rounded-xl">判定</button>
-                </form>
-
-                <!-- フィードバック -->
-                <div id="voice-feedback" class="hidden rounded-xl p-4 border space-y-2">
-                    <div id="voice-fb-title" class="font-black text-base"></div>
-                    <p id="voice-fb-desc" class="text-sm text-slate-700"></p>
-                    <button onclick="nextVoiceQuestion()" class="mt-2 w-full sm:w-auto px-6 py-2.5 bg-slate-800 text-white font-bold rounded-xl text-sm">
-                        次へ進む
-                    </button>
-                </div>
-
-                <div class="pt-2 border-t border-slate-100 flex justify-center">
-                    <button onclick="toggleVoiceInputMode()" id="btn-toggle-voice-mode" class="text-xs text-slate-500 hover:text-indigo-600 underline font-medium">
-                        テキストで入力する（代替モード）に切り替え
-                    </button>
-                </div>
-            </div>
-
-            <!-- 完了画面 -->
-            <div id="voice-result" class="hidden bg-white border border-slate-300 rounded-2xl p-8 text-center shadow-sm space-y-5">
-                <div class="w-20 h-20 mx-auto stamp-silver rounded-full flex items-center justify-center shadow-md">
-                    <i data-lucide="award" class="w-10 h-10"></i>
-                </div>
-                <div>
-                    <h3 class="text-2xl font-black text-slate-800">ナイス・アウトプット！</h3>
-                    <p class="text-base font-bold text-slate-700 mt-1">スコア：<span id="voice-score">0</span> / 4 問正解</p>
-                    <p class="text-xs text-slate-500 mt-2">声に出すと記憶がぐっと定着しやすくなります！</p>
-                </div>
-                <button onclick="claimStamp('silver', 'voice')" class="w-full sm:w-auto px-8 py-4 stamp-silver font-black rounded-2xl shadow-md hover:opacity-95 transition text-base active:scale-95">
-                    クリア！銀スタンプをゲット
-                </button>
-            </div>
-        </section>
-
-        <!-- ========================================== -->
-        <!-- 5. Lv.3 ④ ノート1ページ・自主学習ジェネレーター -->
-        <!-- ========================================== -->
-        <section id="view-note" class="hidden view-fade space-y-5">
-            <div class="flex items-center gap-2">
-                <span class="stamp-gold text-xs font-black px-2.5 py-1 rounded-full">Lv.3 金スタンプ</span>
-                <h2 class="text-xl font-black text-slate-800">ノート1ページ・自主学習ジェネレーター</h2>
-            </div>
-
-            <!-- 選択パネル -->
-            <div class="bg-white border border-yellow-300 rounded-2xl p-5 shadow-sm space-y-4">
-                <div class="space-y-2">
-                    <label class="text-xs font-black text-slate-500 uppercase">Step 1：学年を選ぶ</label>
-                    <div class="flex gap-2">
-                        <button onclick="selectGrade('中1')" data-grade="中1" class="grade-btn flex-1 py-2.5 rounded-xl font-bold text-sm border-2 transition">中1</button>
-                        <button onclick="selectGrade('中2')" data-grade="中2" class="grade-btn flex-1 py-2.5 rounded-xl font-bold text-sm border-2 transition">中2</button>
-                        <button onclick="selectGrade('中3')" data-grade="中3" class="grade-btn flex-1 py-2.5 rounded-xl font-bold text-sm border-2 transition">中3</button>
-                    </div>
-                </div>
-
-                <div class="space-y-2">
-                    <label class="text-xs font-black text-slate-500 uppercase">Step 2：教科を選ぶ</label>
-                    <div class="flex flex-wrap gap-2">
-                        <button onclick="selectSubject('数学')" data-subject="数学" class="subject-btn px-4 py-2 rounded-xl font-bold text-sm border-2 transition">数学</button>
-                        <button onclick="selectSubject('英語')" data-subject="英語" class="subject-btn px-4 py-2 rounded-xl font-bold text-sm border-2 transition">英語</button>
-                        <button onclick="selectSubject('理科')" data-subject="理科" class="subject-btn px-4 py-2 rounded-xl font-bold text-sm border-2 transition">理科</button>
-                        <button onclick="selectSubject('社会')" data-subject="社会" class="subject-btn px-4 py-2 rounded-xl font-bold text-sm border-2 transition">社会</button>
-                        <button onclick="selectSubject('国語')" data-subject="国語" class="subject-btn px-4 py-2 rounded-xl font-bold text-sm border-2 transition">国語</button>
-                    </div>
-                </div>
-
-                <div class="space-y-2">
-                    <label class="text-xs font-black text-slate-500 uppercase">Step 3：単元を選ぶ</label>
-                    <div id="note-unit-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <!-- JSで単元ボタンを表示 -->
-                    </div>
-                </div>
-            </div>
-
-            <!-- ノート1ページ表示エリア -->
-            <div id="note-sheet-container" class="hidden space-y-4">
-                <div class="bg-white border-2 border-slate-300 rounded-2xl shadow-sm overflow-hidden">
-                    <!-- ノートのヘッダー -->
-                    <div class="bg-yellow-50 border-b-2 border-yellow-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                            <span id="note-meta-badge" class="text-[11px] font-black bg-yellow-200 text-yellow-900 px-2.5 py-0.5 rounded-full">中1 数学</span>
-                            <h3 id="note-title" class="text-lg font-black text-slate-800 mt-1">単元タイトル</h3>
-                        </div>
-                        <div class="text-xs font-bold text-slate-600 bg-white px-3 py-1.5 rounded-lg border border-yellow-200">
-                            日付：<span id="note-date">____/__/__</span>
-                        </div>
-                    </div>
-
-                    <!-- ノート風問題リスト -->
-                    <div class="notebook-paper px-5 sm:px-8 py-6 space-y-4">
-                        <div class="bg-indigo-50/90 border border-indigo-200 rounded-lg px-3 py-2 text-xs sm:text-sm font-bold text-indigo-800 leading-relaxed">
-                            今日の目標：<span id="note-goal"></span>
-                        </div>
-                        <ol id="note-questions" class="list-decimal list-inside space-y-4 text-base font-medium text-slate-800">
-                            <!-- JSで問題を生成 -->
-                        </ol>
-                    </div>
-                </div>
-
-                <!-- 解答表示トグル -->
-                <div class="text-center">
-                    <button id="btn-show-note-answer" onclick="toggleNoteAnswers()" class="w-full sm:w-auto px-8 py-3.5 bg-slate-800 hover:bg-slate-900 text-white font-black rounded-2xl shadow transition flex items-center justify-center gap-2 mx-auto">
-                        <i data-lucide="eye" class="w-5 h-5"></i>
-                        ノートに解いたら「解答・解説」を見る
-                    </button>
-                </div>
-
-                <!-- 解答・解説エリア -->
-                <div id="note-answers-box" class="hidden bg-white border-2 border-emerald-300 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
-                    <h4 class="font-black text-emerald-700 text-base flex items-center gap-2 border-b border-emerald-100 pb-2">
-                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
-                        解答とワンポイント解説
-                    </h4>
-                    <ol id="note-answers-list" class="list-decimal list-inside space-y-3 text-sm text-slate-800">
-                        <!-- JSで解答を生成 -->
-                    </ol>
-
-                    <div class="pt-4 border-t border-slate-100 text-center">
-                        <p class="text-xs text-slate-500 mb-3">赤ペンで丸つけ＆間違えたところの見直しができたら押そう！</p>
-                        <button onclick="claimStamp('gold', 'note')" class="w-full sm:w-auto px-8 py-4 stamp-gold font-black rounded-2xl shadow-lg hover:opacity-95 transition text-base active:scale-95">
-                            丸つけ・見直し完了！金スタンプをゲット！
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- トースト通知 -->
-    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 z-50">
-        <i data-lucide="sparkles" class="w-4 h-4 text-yellow-400"></i>
-        <span id="toast-msg">スタンプをゲットしました！</span>
+      </div>
+      <div id="header-back" class="hidden">
+        <button onclick="showView('home')" class="text-sm font-medium text-indigo-600 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition">
+          ← ホームへ戻る
+        </button>
+      </div>
     </div>
+  </header>
 
-    <!-- JavaScript（全ロジック） -->
-    <script>
-        /* =========================================================
-           1. データ定義（問題バンク・単元データ）
-        ========================================================= */
-        const GACHA_QUESTIONS = [
-            { subject: '英語', q: '「りんご」を英語で言うと？', choices: ['apple', 'orange', 'banana', 'grape'], ans: 0, exp: 'apple（アップル）が正解です。' },
-            { subject: '英語', q: '「I am a student.」の意味は？', choices: ['私は先生です', '私は生徒です', '彼は生徒です', 'あなたは生徒です'], ans: 1, exp: 'I am ＝ 私は〜です、student ＝ 生徒。' },
-            { subject: '数学', q: '(-3) + (+5) の計算結果は？', choices: ['-8', '-2', '+2', '+8'], ans: 2, exp: '符号が違うたし算は、絶対値の差をとって大きい方の符号をつけます。' },
-            { subject: '数学', q: '三角形の内角の和は何度？', choices: ['90度', '180度', '270度', '360度'], ans: 1, exp: 'どんな三角形でも、3つの角を足すと180度になります。' },
-            { subject: '理科', q: '水は何℃で沸とう（ふっとう）する？', choices: ['0℃', '50℃', '100℃', '200℃'], ans: 2, exp: '1気圧のもとで、水は100℃で沸とうし水蒸気に変わります。' },
-            { subject: '理科', q: '植物が光を受けてデンプンをつくる働きは？', choices: ['呼吸', '光合成', '蒸散', '受粉'], ans: 1, exp: '葉緑体で行われる「光合成」です。' },
-            { subject: '社会', q: '日本の首都はどこ？', choices: ['大阪', '京都', '東京', '名古屋'], ans: 2, exp: '日本の首都は東京（東京都）です。' },
-            { subject: '社会', q: '1192年ごろ、鎌倉幕府を開いた人物は？', choices: ['源頼朝', '織田信長', '徳川家康', '聖徳太子'], ans: 0, exp: '源頼朝（みなもとのよりとも）です。' },
-            { subject: '国語', q: '「犬も歩けば棒に当たる」のような短い言い伝えを何という？', choices: ['ことわざ', '俳句', '短歌', '四字熟語'], ans: 0, exp: '教訓や知恵を含んだ短い言葉が「ことわざ」です。' },
-            { subject: '国語', q: '「走る」「食べる」のように動作を表す品詞は？', choices: ['名詞', '動詞', '形容詞', '副詞'], ans: 1, exp: 'ウ段の音で終わる、動作を表す言葉が「動詞」です。' }
-        ];
+  <main class="max-w-4xl mx-auto px-4 py-6">
 
-        const SPRINT_QUESTIONS = [
-            { subject: '理科', q: '「酸素」をアルファベット2文字（化学式）で？', answers: ['O2', 'o2', 'Ｏ２'], displayAns: 'O2', hint: 'Oのあとに2' },
-            { subject: '理科', q: '「水」の化学式は？', answers: ['H2O', 'h2o', 'Ｈ２Ｏ'], displayAns: 'H2O', hint: 'Hと2とO' },
-            { subject: '理科', q: '電流の単位は？（カタカナ）', answers: ['アンペア', 'A', 'a'], displayAns: 'アンペア（A）', hint: 'アからはじまる4文字' },
-            { subject: '理科', q: '「二酸化炭素」の化学式は？', answers: ['CO2', 'co2', 'ＣＯ２'], displayAns: 'CO2', hint: 'CとOと2' },
-            { subject: '理科', q: '植物が光を受けてデンプンをつくる働きは？', answers: ['光合成', 'こうごうせい'], displayAns: '光合成', hint: '漢字3文字' },
-            { subject: '社会', q: '江戸幕府を開いた人物は？', answers: ['徳川家康', 'とくがわいえやす'], displayAns: '徳川家康', hint: 'とくがわ〇〇〇〇' },
-            { subject: '社会', q: '日本で一番面積が大きい都道府県は？', answers: ['北海道', 'ほっかいどう'], displayAns: '北海道', hint: '一番北にある道' },
-            { subject: '社会', q: '日本で一番高い山は？', answers: ['富士山', 'ふじさん'], displayAns: '富士山', hint: '3776mの山' },
-            { subject: '社会', q: '鎌倉幕府を開いた人物は？', answers: ['源頼朝', 'みなもとのよりとも'], displayAns: '源頼朝', hint: 'みなもとの〇〇〇〇' },
-            { subject: '社会', q: '日本の標準時子午線が通る東経は何度？（数字のみ）', answers: ['135', '135度', '東経135度'], displayAns: '135（東経135度）', hint: '兵庫県明石市を通る' },
-            { subject: '英語', q: '「犬」を英語で？', answers: ['dog', 'DOG'], displayAns: 'dog', hint: 'dからはじまる3文字' },
-            { subject: '英語', q: '「本」を英語で？', answers: ['book', 'BOOK'], displayAns: 'book', hint: 'bからはじまる4文字' },
-            { subject: '英語', q: '「学校」を英語で？', answers: ['school', 'SCHOOL'], displayAns: 'school', hint: 'sからはじまる6文字' },
-            { subject: '英語', q: '「りんご」を英語で？', answers: ['apple', 'APPLE'], displayAns: 'apple', hint: 'aからはじまる5文字' },
-            { subject: '国語', q: '「一石二〇」の〇に入る漢字は？', answers: ['鳥', 'とり'], displayAns: '鳥', hint: '空を飛ぶ生き物' },
-            { subject: '国語', q: '「十人十〇」の〇に入る漢字は？', answers: ['色', 'いろ'], displayAns: '色', hint: '赤・青・黄など' },
-            { subject: '数学', q: '三角形の内角の和は何度？（数字のみ）', answers: ['180', '180度'], displayAns: '180（180度）', hint: '90の2倍' },
-            { subject: '数学', q: '(-3) + (+8) の答えは？（数字のみ）', answers: ['5', '+5'], displayAns: '5（+5）', hint: '8ひく3' }
-        ];
+    <!-- ==================== ホーム画面 ==================== -->
+    <section id="view-home" class="space-y-6">
 
-        const VOICE_QUESTIONS = [
-            { subject: '社会', q: '日本で一番長い川は何川？（例：〇〇がわ）', answers: ['信濃川', 'しなのがわ', 'しなの川'], displayAns: '信濃川（しなのがわ）' },
-            { subject: '理科', q: '植物が根から水や養分を吸収するつくりを何という？（漢字1文字）', answers: ['根毛', 'こんもう', 'ね', '根'], displayAns: '根毛（または根）' },
-            { subject: '英語', q: '「こんにちは」を英語で言うと？', answers: ['hello', 'hi', 'ハロー', 'ハイ'], displayAns: 'Hello（ハロー）' },
-            { subject: '数学', q: '円周率のおおよその値、3.14に続く2つの数字は？（または「3.14」と答えてOK）', answers: ['3.14', 'さんてんいちよん', '15', 'いちご'], displayAns: '3.14（正確には 3.1415…）' }
-        ];
+      <!-- みんなのがんばりリアルタイム・カウンター -->
+      <div class="bg-gradient-to-r from-indigo-600 to-blue-500 text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 text-indigo-100 text-xs font-medium mb-1">
+            <span class="inline-block w-2 h-2 bg-emerald-300 rounded-full animate-pulse"></span>
+            みんなのがんばり（リアルタイム風）
+          </div>
+          <p class="text-lg sm:text-xl font-bold">
+            今日、学校のみんなで獲得したスタンプ：<span id="global-stamps" class="text-yellow-300 text-2xl mx-1">128</span>個
+          </p>
+        </div>
+        <div class="bg-white/15 backdrop-blur px-4 py-2 rounded-xl text-center shrink-0">
+          <p class="text-xs text-indigo-100">今アクセス中の仲間</p>
+          <p class="text-xl font-bold"><span id="global-online">14</span>人</p>
+        </div>
+      </div>
 
-        // Lv.3 ノート1ページ分データ（各学年・教科の代表単元）
-        const NOTE_DB = {
-            '中1': {
-                '数学': [
-                    {
-                        title: '正負の数のたし算・ひき算（基礎）',
-                        goal: '符号（＋と−）のルールを確認して、正確に計算できるようになろう！',
-                        items: [
-                            { q: '(+4) + (+7) =', a: '+11', exp: '同じ符号どうしは、絶対値を足してその符号をつけます。' },
-                            { q: '(-5) + (-8) =', a: '-13', exp: 'マイナスどうしのたし算はマイナスが大きくなります。' },
-                            { q: '(+6) + (-9) =', a: '-3', exp: '絶対値が大きい方の符号（−）をつけ、9-6をします。' },
-                            { q: '(-3) - (-7) =', a: '+4', exp: '−(-7) は +7 に直してから計算します。' },
-                            { q: '(-10) + (+4) - (-2) =', a: '-4', exp: '順番に (-6) + 2 = -4 となります。' }
-                        ]
-                    },
-                    {
-                        title: '文字と式の基本ルール',
-                        goal: '× や ÷ の記号を省略するルールをマスターしよう！',
-                        items: [
-                            { q: 'a × 5 を × を使わずに表すと？', a: '5a', exp: '数字を先、文字をあとに書きます。' },
-                            { q: 'x × (-1) を簡単に表すと？', a: '-x', exp: '1は省略してマイナスだけ残します。' },
-                            { q: 'b ÷ 3 を分数で表すと？', a: 'b/3（3分のb）', exp: 'わる数が分母（下）にきます。' },
-                            { q: '3x + 5x =', a: '8x', exp: '同じ文字どうしは前の数字を足します。' },
-                            { q: '7a - 2a + 4 =', a: '5a + 4', exp: '文字の項と数字の項はまとめられません。' }
-                        ]
-                    }
-                ],
-                '英語': [
-                    {
-                        title: 'be動詞（am / are / is）の使い分け',
-                        goal: '主語に合ったbe動詞を選んで英文を完成させよう！',
-                        items: [
-                            { q: 'I (   ) a student. （私は生徒です）', a: 'am', exp: '主語が I のときは am を使います。' },
-                            { q: 'You (   ) my friend. （あなたは私の友達です）', a: 'are', exp: '主語が You のときは are です。' },
-                            { q: 'He (   ) Ken. （彼はケンです）', a: 'is', exp: 'He / She などのときは is です。' },
-                            { q: 'This (   ) my pen. （これは私のペンです）', a: 'is', exp: 'This のときは is です。' },
-                            { q: 'I am from Japan. を否定文にすると？', a: 'I am not from Japan.', exp: 'be動詞のうしろに not を入れます。' }
-                        ]
-                    }
-                ],
-                '理科': [
-                    {
-                        title: '植物のつくりと分類',
-                        goal: '花や葉のつくりに関する基本用語を整理しよう！',
-                        items: [
-                            { q: 'めしべの先につく、花粉を受け取る部分は？', a: '柱頭（ちゅうとう）', exp: '花粉が柱頭につくことを「受粉」といいます。' },
-                            { q: '受粉のあと、子房（しぼう）が成長して何になる？', a: '果実（かじつ）', exp: '胚珠は「種子」になります。' },
-                            { q: '葉の裏側に多い、水蒸気などを出す小さなすき間は？', a: '気孔（きこう）', exp: 'ここから水蒸気が出る現象が「蒸散」です。' },
-                            { q: '植物が光を受けてデンプンをつくる働きは？', a: '光合成（こうごうせい）', exp: '二酸化炭素と水から酸素とデンプンをつくります。' },
-                            { q: '光合成が行われる細胞内の緑色の粒は？', a: '葉緑体（ようりょくたい）', exp: '植物が緑色に見える理由です。' }
-                        ]
-                    }
-                ],
-                '社会': [
-                    {
-                        title: '世界の姿と地球儀・地図',
-                        goal: '緯度・経度や六大陸の基本をおさえよう！',
-                        items: [
-                            { q: '地球の赤道を基準とした南北の角度を何という？', a: '緯度（いど）', exp: '北緯・南緯で位置を表します。' },
-                            { q: 'イギリスのロンドンを通る経度0度の線は？', a: '本初子午線（ほんしょしごせん）', exp: '東西の基準になる線です。' },
-                            { q: '世界で最も面積が大きい大陸は？', a: 'ユーラシア大陸', exp: 'アジアとヨーロッパを含む巨大な大陸です。' },
-                            { q: '世界で最も面積が大きい海洋は？', a: '太平洋（たいへいよう）', exp: '日本も太平洋に面しています。' },
-                            { q: '日本の標準時子午線は東経何度？', a: '東経135度', exp: '兵庫県の明石市を通っています。' }
-                        ]
-                    }
-                ],
-                '国語': [
-                    {
-                        title: '品詞の基礎（体言と用言）',
-                        goal: '名詞・動詞・形容詞の違いをノートに整理しよう！',
-                        items: [
-                            { q: '人・もの・ことの名前を表す品詞は？', a: '名詞', exp: '活用しない自立語（体言）です。' },
-                            { q: '動作や存在を表し、言い切りがウ段で終わる品詞は？', a: '動詞', exp: '例：書く、走る、ある、いる' },
-                            { q: '性質や状態を表し、言い切りが「い」で終わる品詞は？', a: '形容詞', exp: '例：美しい、高い、たのしい' },
-                            { q: '「静かだ」のように言い切りが「だ」で終わる品詞は？', a: '形容動詞', exp: '名詞＋だ と見分けましょう。' },
-                            { q: '名詞・動詞・形容詞の中で、活用しないものは？', a: '名詞', exp: '形が変わらないのが名詞の特徴です。' }
-                        ]
-                    }
-                ]
-            },
-            '中2': {
-                '数学': [
-                    {
-                        title: '連立方程式（加減法）の基礎',
-                        goal: 'x か y を消去して、2つの文字の値を求めよう！',
-                        items: [
-                            { q: 'x + y = 5, x - y = 1 を解け', a: 'x = 3, y = 2', exp: '2つの式を足すと 2x = 6 → x = 3。' },
-                            { q: '2x + y = 7, x + y = 4 を解け', a: 'x = 3, y = 1', exp: '上の式から下の式を引くと x = 3。' },
-                            { q: '3x + 2y = 12, x = 2 のとき y は？', a: 'y = 3', exp: 'x=2を代入すると 6 + 2y = 12 → y = 3。' },
-                            { q: 'x + 3y = 10, x - y = 2 を解け', a: 'x = 4, y = 2', exp: '上から下を引くと 4y = 8 → y = 2。' },
-                            { q: '「x=2, y=1」は 2x+y=5 の解か？', a: '解である（正しい）', exp: '2(2)+1=5 が成り立ちます。' }
-                        ]
-                    }
-                ],
-                '英語': [
-                    {
-                        title: '過去形（規則動詞・不規則動詞）',
-                        goal: 'よく出る過去形のつづりをノートに書いて覚えよう！',
-                        items: [
-                            { q: 'play の過去形は？', a: 'played', exp: '規則動詞なので ed をつけます。' },
-                            { q: 'go の過去形は？', a: 'went', exp: 'よく出る不規則動詞です。' },
-                            { q: 'see の過去形は？', a: 'saw', exp: '「見た」という意味です。' },
-                            { q: 'eat の過去形は？', a: 'ate', exp: '「食べた」という意味です。' },
-                            { q: 'I went to Tokyo yesterday. を訳すと？', a: '私は昨日東京へ行きました。', exp: 'yesterday（昨日）は過去形の目印です。' }
-                        ]
-                    }
-                ],
-                '理科': [
-                    {
-                        title: '化学反応式と原子・分子',
-                        goal: '基本的な化学式を確実に書けるようにしよう！',
-                        items: [
-                            { q: '水分子の化学式は？', a: 'H2O', exp: '水素原子2個と酸素原子1個。' },
-                            { q: '二酸化炭素の化学式は？', a: 'CO2', exp: '炭素原子1個と酸素原子2個。' },
-                            { q: '酸素分子の化学式は？', a: 'O2', exp: '酸素原子2個が結びついています。' },
-                            { q: '水素分子の化学式は？', a: 'H2', exp: '最も軽い気体です。' },
-                            { q: '水を電気分解すると、何という2つの気体ができる？', a: '水素と酸素', exp: '陰極に水素、陽極に酸素が発生します。' }
-                        ]
-                    }
-                ],
-                '社会': [
-                    {
-                        title: '日本の気候と自然環境',
-                        goal: '季節風や日本の6つの気候区の特徴を確認しよう！',
-                        items: [
-                            { q: '夏と冬で吹く向きが変わる風を何という？', a: '季節風（モンスーン）', exp: '夏は南東から、冬は北西から吹きます。' },
-                            { q: '冬に日本海側で大雪を降らせる原因の風は？', a: '北西の季節風', exp: '日本海で水蒸気を含んで山脈にぶつかります。' },
-                            { q: '北海道の気候の特徴で、梅雨がない理由の一つは？', a: '亜寒帯（冷帯）だから', exp: '冬の寒さが厳しく、夏は比較的涼しいです。' },
-                            { q: '瀬戸内海の気候の特徴は？', a: '年間を通して降水量が少ない', exp: '中国山地と四国山地に囲まれているためです。' },
-                            { q: '沖縄県など南西諸島に多い、暖かい気候は？', a: '亜熱帯（あねったい）', exp: '1年中気温が高く、台風の通り道になりやすいです。' }
-                        ]
-                    }
-                ],
-                '国語': [
-                    {
-                        title: '敬語の3種類（尊敬・謙譲・丁寧）',
-                        goal: '誰を高める言葉かを区別して使おう！',
-                        items: [
-                            { q: '相手の動作を高めていう敬語は？', a: '尊敬語', exp: '例：いらっしゃる、おっしゃる、ご覧になる' },
-                            { q: '自分側の動作をへりくだる敬語は？', a: '謙譲語', exp: '例：うかがう、申す、拝見する' },
-                            { q: '「です」「ます」を使う敬語は？', a: '丁寧語', exp: '相手に対して丁寧に話すときの言葉です。' },
-                            { q: '「先生が本をお読みになる」は何敬語？', a: '尊敬語', exp: '先生の動作を高めています。' },
-                            { q: '「明日、先生のお宅へうかがいます」は何敬語？', a: '謙譲語', exp: '自分の「行く」をへりくだっています。' }
-                        ]
-                    }
-                ]
-            },
-            '中3': {
-                '数学': [
-                    {
-                        title: '展開と因数分解（乗法公式）',
-                        goal: '公式を使ってスムーズに展開・因数分解しよう！',
-                        items: [
-                            { q: '(x + 3)(x + 2) を展開せよ', a: 'x² + 5x + 6', exp: '足して5、かけて6になります。' },
-                            { q: '(x + 4)² を展開せよ', a: 'x² + 8x + 16', exp: '真ん中は 2×4×x = 8x。' },
-                            { q: '(x + 5)(x - 5) を展開せよ', a: 'x² - 25', exp: '和と差の積は、2乗ひく2乗になります。' },
-                            { q: 'x² + 7x + 12 を因数分解せよ', a: '(x + 3)(x + 4)', exp: '足して7、かけて12のペアを探します。' },
-                            { q: 'x² - 9 を因数分解せよ', a: '(x + 3)(x - 3)', exp: '9 = 3² に注目しましょう。' }
-                        ]
-                    }
-                ],
-                '英語': [
-                    {
-                        title: '現在完了形（have + 過去分詞）',
-                        goal: '継続・経験・完了の3つの用法を整理しよう！',
-                        items: [
-                            { q: '現在完了形の基本の形は？', a: 'have(has) + 過去分詞', exp: '主語が三人称単数のときは has。' },
-                            { q: '「ずっと〜している」を表すのは何用法？', a: '継続用法', exp: 'for（〜の間）や since（〜以来）とよく使います。' },
-                            { q: '「〜したことがある」を表すのは何用法？', a: '経験用法', exp: 'ever, never, before などとよく使います。' },
-                            { q: '「もう〜してしまった」を表すのは何用法？', a: '完了用法', exp: 'already, yet, just などとよく使います。' },
-                            { q: 'I have lived here for 3 years. の意味は？', a: '私はここに3年間住んでいます。', exp: '過去から現在までの継続です。' }
-                        ]
-                    }
-                ],
-                '理科': [
-                    {
-                        title: 'イオンと酸・アルカリ',
-                        goal: 'イオン式と指示薬の色の変化をおさえよう！',
-                        items: [
-                            { q: '塩酸など「酸性」の水溶液に含まれる共通のイオンは？', a: '水素イオン（H⁺）', exp: '酸性＝H⁺ です。' },
-                            { q: '「アルカリ性」の水溶液に含まれる共通のイオンは？', a: '水酸化物イオン（OH⁻）', exp: 'アルカリ性＝OH⁻ です。' },
-                            { q: 'BTB溶液を酸性の水溶液中に入れると何色？', a: '黄色', exp: '中性は緑色、アルカリ性は青色です。' },
-                            { q: 'フェノールフタレイン溶液はアルカリ性で何色？', a: '赤色', exp: '酸性・中性では無色透明です。' },
-                            { q: '酸とアルカリが反応して水と塩ができる変化は？', a: '中和（ちゅうわ）', exp: 'H⁺ と OH⁻ が結びついて水になります。' }
-                        ]
-                    }
-                ],
-                '社会': [
-                    {
-                        title: '日本国憲法の3原則と基本的人権',
-                        goal: '公民で最も重要な3原則をノートにまとめよう！',
-                        items: [
-                            { q: '日本国憲法の3原則をすべて答えよ', a: '国民主権・基本的人権の尊重・平和主義', exp: '確実に3つセットで覚えましょう。' },
-                            { q: '人間がだれでも生まれながらに持っている権利は？', a: '基本的人権', exp: '侵すことのできない永久の権利です。' },
-                            { q: '18歳以上の国民に認められている選挙に参加する権利は？', a: '参政権（選挙権）', exp: '政治に参加するための大切な権利です。' },
-                            { q: '「すべて国民は法の下に平等」という権利は？', a: '平等権', exp: '人種・性別・身分などによる差別を禁じます。' },
-                            { q: '「健康で文化的な最低限度の生活」を営む権利は？', a: '生存権', exp: '社会権の代表的なものです。' }
-                        ]
-                    }
-                ],
-                '国語': [
-                    {
-                        title: '熟語の構成（4パターン）',
-                        goal: '二字熟語の成り立ちをパターンごとに分類しよう！',
-                        items: [
-                            { q: '「岩石」「道路」のように似た意味の漢字の組み合わせは？', a: '同じような意味の漢字を重ねたもの', exp: '岩と石、道と路は似た意味です。' },
-                            { q: '「男女」「左右」のように反対の意味の組み合わせは？', a: '対（つい）になる意味の漢字', exp: '上下、明暗なども同じ仲間です。' },
-                            { q: '「読書」「作曲」のように下の字が目的語になるものは？', a: '下の字が上の字の目的語（〜を…する）', exp: '「書を読む」「曲を作る」と読めます。' },
-                            { q: '「頭痛」「日没」のように主語・述語の関係は？', a: '上の字が主語、下の字が述語', exp: '「頭が痛い」「日が没する」と読めます。' },
-                            { q: '「高層」「新雪」のように上の字が下を修飾するものは？', a: '上の字が下の字を修飾するもの', exp: '「高い層」「新しい雪」と読めます。' }
-                        ]
-                    }
-                ]
-            }
-        };
+      <!-- カレンダー＆スタンプ -->
+      <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="font-bold text-lg flex items-center gap-2">
+            <span>📅</span> <span id="cal-title">2026年12月</span>の学習カレンダー
+          </h2>
+          <div class="flex items-center gap-3 text-xs font-medium">
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full stamp-copper inline-block"></span>銅 (Lv.1)</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full stamp-silver inline-block"></span>銀 (Lv.2)</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full stamp-gold inline-block"></span>金 (Lv.3)</span>
+          </div>
+        </div>
 
-        /* =========================================================
-           2. 状態管理・localStorage
-        ========================================================= */
-        const STORAGE_KEY_STAMPS = 'study_step_stamps_v1';
-        const STORAGE_KEY_SPRINT_BEST = 'study_step_sprint_best_v1';
-        const STORAGE_KEY_COUNTER = 'study_step_today_counter_v1';
+        <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-400 mb-1">
+          <div class="text-rose-400">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="text-blue-400">土</div>
+        </div>
+        <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
 
-        const STAMP_RANK = { bronze: 1, silver: 2, gold: 3 };
+        <div class="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-slate-100 text-center">
+          <div class="bg-amber-50 rounded-xl p-2">
+            <p class="text-xs text-amber-700 font-medium">銅スタンプ</p>
+            <p class="text-xl font-bold text-amber-800" id="count-copper">0</p>
+          </div>
+          <div class="bg-slate-100 rounded-xl p-2">
+            <p class="text-xs text-slate-600 font-medium">銀スタンプ</p>
+            <p class="text-xl font-bold text-slate-800" id="count-silver">0</p>
+          </div>
+          <div class="bg-yellow-50 rounded-xl p-2">
+            <p class="text-xs text-yellow-700 font-medium">金スタンプ</p>
+            <p class="text-xl font-bold text-yellow-800" id="count-gold">0</p>
+          </div>
+        </div>
+      </div>
 
-        function getTodayKey() {
-            const d = new Date();
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
+      <!-- アプリ選択メニュー -->
+      <div class="space-y-4">
+        <h2 class="font-bold text-lg">🎯 今日の学習を選ぶ</h2>
+
+        <!-- Lv.1 -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border-2 border-amber-200 shadow-sm">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold stamp-copper">Lv.1 梅・銅スタンプ</span>
+            <span class="text-xs text-slate-500">1分〜・スマホだけで完結</span>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <button onclick="startGacha()" class="text-left p-4 rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-50 transition group">
+              <div class="text-2xl mb-1">🎰</div>
+              <div class="font-bold text-slate-800 group-hover:text-amber-700">「1日3問だけ」ランダム・ガチャ</div>
+              <p class="text-xs text-slate-500 mt-1">主要5教科の基礎から3問だけ出題！</p>
+            </button>
+            <button onclick="startSprintIntro()" class="text-left p-4 rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-50 transition group">
+              <div class="text-2xl mb-1">⚡</div>
+              <div class="font-bold text-slate-800 group-hover:text-amber-700">60秒・用語スプリント</div>
+              <p class="text-xs text-slate-500 mt-1">全300問（5教科×60問）から重複なしで出題！</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Lv.2 -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border-2 border-slate-300 shadow-sm">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold stamp-silver">Lv.2 竹・銀スタンプ</span>
+            <span class="text-xs text-slate-500">3分〜・声でアウトプット</span>
+          </div>
+          <button onclick="startVoiceQuiz()" class="w-full text-left p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 transition group flex items-center gap-4">
+            <div class="text-3xl">🎤</div>
+            <div>
+              <div class="font-bold text-slate-800 group-hover:text-indigo-700">声で答える「高速・一問一答」</div>
+              <p class="text-xs text-slate-500 mt-1">マイクに答えるだけ（文字入力への切り替えもOK）</p>
+            </div>
+          </button>
+        </div>
+
+        <!-- Lv.3 -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border-2 border-yellow-300 shadow-sm">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold stamp-gold">Lv.3 松・金スタンプ</span>
+            <span class="text-xs text-slate-500">10分〜・ノートに書いて定着</span>
+          </div>
+          <button onclick="startNotebookGen()" class="w-full text-left p-4 rounded-xl border border-yellow-200 bg-yellow-50/50 hover:bg-yellow-50 transition group flex items-center gap-4">
+            <div class="text-3xl">📓</div>
+            <div>
+              <div class="font-bold text-slate-800 group-hover:text-yellow-700">ノート1ページ・自主学習ジェネレーター</div>
+              <p class="text-xs text-slate-500 mt-1">学年・教科・単元を選ぶだけで、ノートに写す問題と解答・解説を表示！</p>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Lv.1 ガチャ ==================== -->
+    <section id="view-gacha" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-4">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold stamp-copper">Lv.1 3問ガチャ</span>
+          <span class="text-sm font-bold text-slate-500" id="gacha-progress">1 / 3 問目</span>
+        </div>
+        <div id="gacha-content"></div>
+      </div>
+    </section>
+
+    <!-- ==================== Lv.1 60秒・用語スプリント ==================== -->
+    <section id="view-sprint" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-4">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold stamp-copper">Lv.1 60秒スプリント（全300問）</span>
+          <span class="text-sm font-bold text-slate-600">自己ベスト：<span id="sprint-best">0</span>問</span>
+        </div>
+
+        <!-- 開始前 -->
+        <div id="sprint-intro" class="text-center py-6 space-y-4">
+          <div class="text-5xl">⚡</div>
+          <h2 class="text-xl font-bold">60秒・用語スプリント</h2>
+          <p class="text-sm text-slate-600 max-w-md mx-auto">
+            英語・数学・理科・社会・国語の各60問（合計300問）からランダムに出題します。<br>
+            1回の挑戦で<strong>同じ問題は重複しません</strong>。<br>
+            <span class="text-rose-600 font-medium">※元素記号は「大文字・小文字」を厳密に区別します（例：Cu / Fe / Na）。</span>
+          </p>
+          <button onclick="startSprint()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-8 py-3 rounded-xl shadow transition">
+            スタート！
+          </button>
+        </div>
+
+        <!-- プレイ中 -->
+        <div id="sprint-play" class="hidden space-y-4">
+          <div class="flex items-center justify-between bg-slate-100 rounded-xl p-3">
+            <div class="text-sm font-bold text-slate-600">残り時間：<span id="sprint-timer" class="text-2xl text-rose-600 ml-1">60</span>秒</div>
+            <div class="text-sm font-bold text-slate-600">正解：<span id="sprint-score" class="text-2xl text-indigo-600 ml-1">0</span>問</div>
+          </div>
+
+          <div class="p-4 sm:p-5 bg-amber-50/60 border border-amber-200 rounded-xl space-y-2">
+            <div class="flex items-center gap-2">
+              <span id="sprint-subj" class="text-xs font-bold px-2 py-0.5 bg-white rounded border border-amber-200 text-amber-800">理科</span>
+              <span id="sprint-case-badge" class="hidden text-xs font-bold px-2 py-0.5 bg-rose-100 text-rose-700 rounded">大文字・小文字を区別</span>
+            </div>
+            <p id="sprint-q" class="text-lg sm:text-xl font-bold text-slate-800"></p>
+          </div>
+
+          <form onsubmit="submitSprintAnswer(event)" class="flex gap-2">
+            <input id="sprint-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+              placeholder="答えを入力してEnter"
+              class="flex-1 border-2 border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-3 text-base outline-none" />
+            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 rounded-xl transition shrink-0">
+              解答
+            </button>
+          </form>
+
+          <div class="flex items-center justify-between">
+            <span id="sprint-feedback" class="text-sm font-bold h-5"></span>
+            <button onclick="passSprint()" class="text-xs text-slate-500 hover:text-slate-700 underline">パスして次へ</button>
+          </div>
+        </div>
+
+        <!-- 結果＆振り返り一覧 -->
+        <div id="sprint-result" class="hidden space-y-5">
+          <div class="text-center bg-amber-50 border border-amber-200 rounded-2xl p-5">
+            <p class="text-sm font-bold text-amber-700">終了！おつかれさまでした！</p>
+            <p class="text-4xl font-black text-slate-800 my-2"><span id="sprint-final-score">0</span> 問正解</p>
+            <p class="text-xs text-slate-500">解答した問題数：<span id="sprint-total-answered">0</span>問（正答率 <span id="sprint-accuracy">0</span>%）</p>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-sm text-slate-700 mb-2">📝 振り返り（○ / × と正答例）</h3>
+            <div id="sprint-history-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="flex flex-wrap gap-3 justify-center pt-2">
+            <button onclick="startSprint()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-6 py-2.5 rounded-xl transition">
+              もう1回挑戦する
+            </button>
+            <button onclick="showView('home')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-6 py-2.5 rounded-xl transition">
+              ホームへ戻る
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Lv.2 音声一問一答 ==================== -->
+    <section id="view-voice" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold stamp-silver">Lv.2 声で答える一問一答</span>
+          <span class="text-sm font-bold text-slate-500" id="voice-progress">1 / 3 問目</span>
+        </div>
+        <div id="voice-content" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== Lv.3 ノート1ページ・ジェネレーター ==================== -->
+    <section id="view-notebook" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold stamp-gold">Lv.3 ノート1ページ・自主学習ジェネレーター</span>
+
+        <!-- 選択画面 -->
+        <div id="nb-select" class="space-y-4">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">学年</label>
+              <select id="nb-grade" onchange="updateUnits()" class="w-full border border-slate-300 rounded-xl p-2.5 bg-white">
+                <option value="中1">中学1年</option>
+                <option value="中2">中学2年</option>
+                <option value="中3">中学3年</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">教科</label>
+              <select id="nb-subject" onchange="updateUnits()" class="w-full border border-slate-300 rounded-xl p-2.5 bg-white">
+                <option value="数学">数学</option>
+                <option value="英語">英語</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">単元</label>
+            <select id="nb-unit" class="w-full border border-slate-300 rounded-xl p-2.5 bg-white"></select>
+          </div>
+          <button onclick="generateNotebook()" class="w-full bg-yellow-400 hover:bg-yellow-500 text-yellow-950 font-bold py-3 rounded-xl shadow-sm transition">
+            この単元の問題（ノート1ページ分）を表示する
+          </button>
+        </div>
+
+        <!-- 問題表示 -->
+        <div id="nb-sheet" class="hidden space-y-4">
+          <div class="border-2 border-slate-200 rounded-xl p-5 notebook-bg bg-white">
+            <div class="flex flex-wrap justify-between items-baseline border-b-2 border-indigo-400 pb-1 mb-3">
+              <h3 id="nb-title" class="font-bold text-lg text-indigo-800"></h3>
+              <span id="nb-date" class="text-xs text-slate-500"></span>
+            </div>
+            <ol id="nb-questions" class="list-decimal list-inside space-y-3 font-medium text-slate-800"></ol>
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <button onclick="toggleNotebookAnswers()" id="nb-ans-btn" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl transition">
+              解答・解説を表示する
+            </button>
+            <button onclick="completeNotebook()" class="flex-1 bg-yellow-400 hover:bg-yellow-500 text-yellow-950 font-bold py-2.5 rounded-xl transition">
+              丸つけ完了！金スタンプをもらう
+            </button>
+          </div>
+
+          <div id="nb-answers" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-4 space-y-2">
+            <h4 class="font-bold text-indigo-800 text-sm">解答と解説</h4>
+            <ol id="nb-answer-list" class="list-decimal list-inside space-y-2 text-sm text-slate-700"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-3 rounded-full shadow-lg text-sm font-bold opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+  <script>
+    // ==================== スタンプ・カレンダー管理 ====================
+    const STAMP_LEVEL = { copper: 1, silver: 2, gold: 3 };
+    let stamps = JSON.parse(localStorage.getItem('study_stamps_v1') || '{}');
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function awardStamp(level) {
+      const key = todayKey();
+      const current = stamps[key];
+      if (!current || STAMP_LEVEL[level] > STAMP_LEVEL[current]) {
+        stamps[key] = level;
+        localStorage.setItem('study_stamps_v1', JSON.stringify(stamps));
+      }
+      renderCalendar();
+      fireConfetti();
+      const label = level === 'gold' ? '金スタンプ（Lv.3）' : level === 'silver' ? '銀スタンプ（Lv.2）' : '銅スタンプ（Lv.1）';
+      showToast(`🎉 ${label}を獲得しました！`);
+      const g = document.getElementById('global-stamps');
+      if (g) g.textContent = Number(g.textContent) + 1;
+    }
+
+    function renderCalendar() {
+      const now = new Date();
+      const y = now.getFullYear(), m = now.getMonth();
+      document.getElementById('cal-title').textContent = `${y}年${m + 1}月`;
+      const firstDay = new Date(y, m, 1).getDay();
+      const lastDate = new Date(y, m + 1, 0).getDate();
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < firstDay; i++) {
+        grid.innerHTML += `<div class="h-12 sm:h-14"></div>`;
+      }
+      for (let d = 1; d <= lastDate; d++) {
+        const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const st = stamps[key];
+        const isToday = key === todayKey();
+        let badge = '';
+        if (st === 'copper') badge = `<span class="mt-0.5 text-[10px] font-bold px-1.5 rounded-full stamp-copper">銅</span>`;
+        if (st === 'silver') badge = `<span class="mt-0.5 text-[10px] font-bold px-1.5 rounded-full stamp-silver">銀</span>`;
+        if (st === 'gold') badge = `<span class="mt-0.5 text-[10px] font-bold px-1.5 rounded-full stamp-gold">金</span>`;
+        grid.innerHTML += `
+          <div class="h-12 sm:h-14 rounded-lg border ${isToday ? 'border-indigo-500 bg-indigo-50/50' : 'border-slate-100 bg-slate-50/50'} flex flex-col items-center justify-center">
+            <span class="text-xs font-medium ${isToday ? 'text-indigo-700 font-bold' : 'text-slate-600'}">${d}</span>
+            ${badge}
+          </div>`;
+      }
+
+      const vals = Object.values(stamps);
+      document.getElementById('count-copper').textContent = vals.filter(v => v === 'copper').length;
+      document.getElementById('count-silver').textContent = vals.filter(v => v === 'silver').length;
+      document.getElementById('count-gold').textContent = vals.filter(v => v === 'gold').length;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      setTimeout(() => t.classList.add('opacity-0'), 2800);
+    }
+
+    function fireConfetti() {
+      const colors = ['#facc15', '#38bdf8', '#fb7185', '#4ade80', '#a78bfa'];
+      for (let i = 0; i < 36; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.background = colors[i % colors.length];
+        el.style.animationDuration = (1.6 + Math.random() * 1.2) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 3000);
+      }
+    }
+
+    function showView(id) {
+      if (sprintTimerId) { clearInterval(sprintTimerId); sprintTimerId = null; }
+      ['home', 'gacha', 'sprint', 'voice', 'notebook'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== id);
+      });
+      document.getElementById('header-back').classList.toggle('hidden', id === 'home');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== 共通シャッフル関数 ====================
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // ==================== 60秒・用語スプリント 問題データ（5教科×60問＝全300問） ====================
+    // ※理科は化学式を出題せず、元素記号のみ出題（caseSensitive: true で大文字・小文字を厳密に採点）
+    const sprintQuestions = [
+      // --- 英語（60問） ---
+      { s: '英語', q: '「りんご」を英語で？', a: 'apple' },
+      { s: '英語', q: '「本」を英語で？', a: 'book' },
+      { s: '英語', q: '「水」を英語で？', a: 'water' },
+      { s: '英語', q: '「学校」を英語で？', a: 'school' },
+      { s: '英語', q: '「ともだち」を英語で？', a: 'friend' },
+      { s: '英語', q: '「先生」を英語で？', a: 'teacher' },
+      { s: '英語', q: '「生徒・学生」を英語で？', a: 'student' },
+      { s: '英語', q: '「音楽」を英語で？', a: 'music' },
+      { s: '英語', q: '「朝」を英語で？', a: 'morning' },
+      { s: '英語', q: '「夜」を英語で？', a: 'night' },
+      { s: '英語', q: '「昨日」を英語で？', a: 'yesterday' },
+      { s: '英語', q: '「今日」を英語で？', a: 'today' },
+      { s: '英語', q: '「明日」を英語で？', a: 'tomorrow' },
+      { s: '英語', q: '「時間」を英語で？', a: 'time' },
+      { s: '英語', q: '「図書館」を英語で？', a: 'library' },
+      { s: '英語', q: '「駅」を英語で？', a: 'station' },
+      { s: '英語', q: '「公園」を英語で？', a: 'park' },
+      { s: '英語', q: '「家族」を英語で？', a: 'family' },
+      { s: '英語', q: '「朝食」を英語で？', a: 'breakfast' },
+      { s: '英語', q: '「昼食」を英語で？', a: 'lunch' },
+      { s: '英語', q: '「夕食」を英語で？', a: 'dinner' },
+      { s: '英語', q: '「春」を英語で？', a: 'spring' },
+      { s: '英語', q: '「夏」を英語で？', a: 'summer' },
+      { s: '英語', q: '「秋」を英語で？', a: 'autumn' },
+      { s: '英語', q: '「冬」を英語で？', a: 'winter' },
+      { s: '英語', q: '「日曜」を英語で？（最初大文字可）', a: 'Sunday' },
+      { s: '英語', q: '「月曜」を英語で？（最初大文字可）', a: 'Monday' },
+      { s: '英語', q: '「火曜」を英語で？（最初大文字可）', a: 'Tuesday' },
+      { s: '英語', q: '「水曜」を英語で？（最初大文字可）', a: 'Wednesday' },
+      { s: '英語', q: '「木曜」を英語で？（最初大文字可）', a: 'Thursday' },
+      { s: '英語', q: '「金曜」を英語で？（最初大文字可）', a: 'Friday' },
+      { s: '英語', q: '「土曜」を英語で？（最初大文字可）', a: 'Saturday' },
+      { s: '英語', q: '「行く」の過去形は？', a: 'went' },
+      { s: '英語', q: '「見る（see）」の過去形は？', a: 'saw' },
+      { s: '英語', q: '「食べる」の過去形は？', a: 'ate' },
+      { s: '英語', q: '「買う」の過去形は？', a: 'bought' },
+      { s: '英語', q: '「来る」の過去形は？', a: 'came' },
+      { s: '英語', q: '「持つ（have）」の過去形は？', a: 'had' },
+      { s: '英語', q: '「作る（make）」の過去形は？', a: 'made' },
+      { s: '英語', q: '「書く（write）」の過去形は？', a: 'wrote' },
+      { s: '英語', q: '「読む（read）」の原形は？', a: 'read' },
+      { s: '英語', q: '「走る（run）」の過去形は？', a: 'ran' },
+      { s: '英語', q: '「取る（take）」の過去形は？', a: 'took' },
+      { s: '英語', q: '「与える（give）」の過去形は？', a: 'gave' },
+      { s: '英語', q: '「知る（know）」の過去形は？', a: 'knew' },
+      { s: '英語', q: '「美しい」を英語で？', a: 'beautiful' },
+      { s: '英語', q: '「重要な」を英語で？', a: 'important' },
+      { s: '英語', q: '「有名な」を英語で？', a: 'famous' },
+      { s: '英語', q: '「お気に入りの」を英語で？', a: 'favorite' },
+      { s: '英語', q: '「難しい」を英語で？', a: 'difficult' },
+      { s: '英語', q: '「簡単な」を英語で？', a: 'easy' },
+      { s: '英語', q: '「忙しい」を英語で？', a: 'busy' },
+      { s: '英語', q: '「強い」を英語で？', a: 'strong' },
+      { s: '英語', q: '「若い」を英語で？', a: 'young' },
+      { s: '英語', q: '「幸せな」を英語で？', a: 'happy' },
+      { s: '英語', q: '「言語」を英語で？', a: 'language' },
+      { s: '英語', q: '「世界」を英語で？', a: 'world' },
+      { s: '英語', q: '「文化」を英語で？', a: 'culture' },
+      { s: '英語', q: '「未来」を英語で？', a: 'future' },
+      { s: '英語', q: '「歴史」を英語で？', a: 'history' },
+
+      // --- 数学（60問） ---
+      { s: '数学', q: '7 + 8 = ?', a: '15' },
+      { s: '数学', q: '12 - 19 = ?', a: '-7' },
+      { s: '数学', q: '(-6) × (-7) = ?', a: '42' },
+      { s: '数学', q: '(-36) ÷ 9 = ?', a: '-4' },
+      { s: '数学', q: '3の2乗は？', a: '9' },
+      { s: '数学', q: '5の2乗は？', a: '25' },
+      { s: '数学', q: '7の2乗は？', a: '49' },
+      { s: '数学', q: '9の2乗は？', a: '81' },
+      { s: '数学', q: '11の2乗は？', a: '121' },
+      { s: '数学', q: '12の2乗は？', a: '144' },
+      { s: '数学', q: '13の2乗は？', a: '169' },
+      { s: '数学', q: '15の2乗は？', a: '225' },
+      { s: '数学', q: '2の3乗は？', a: '8' },
+      { s: '数学', q: '3の3乗は？', a: '27' },
+      { s: '数学', q: '2の4乗は？', a: '16' },
+      { s: '数学', q: '2x = 18 のとき x = ?', a: '9' },
+      { s: '数学', q: 'x + 7 = 12 のとき x = ?', a: '5' },
+      { s: '数学', q: 'x - 4 = 10 のとき x = ?', a: '14' },
+      { s: '数学', q: '3x - 5 = 10 のとき x = ?', a: '5' },
+      { s: '数学', q: '4x + 2 = 18 のとき x = ?', a: '4' },
+      { s: '数学', q: '三角形の内角の和は何度？（数字のみ）', a: '180' },
+      { s: '数学', q: '四角形の内角の和は何度？（数字のみ）', a: '360' },
+      { s: '数学', q: '五角形の内角の和は何度？（数字のみ）', a: '540' },
+      { s: '数学', q: '六角形の内角の和は何度？（数字のみ）', a: '720' },
+      { s: '数学', q: '多角形の外角の和は何度？（数字のみ）', a: '360' },
+      { s: '数学', q: '正三角形の1つの内角は何度？（数字のみ）', a: '60' },
+      { s: '数学', q: '正方形の1つの内角は何度？（数字のみ）', a: '90' },
+      { s: '数学', q: '正五角形の1つの内角は何度？（数字のみ）', a: '108' },
+      { s: '数学', q: '正六角形の1つの内角は何度？（数字のみ）', a: '120' },
+      { s: '数学', q: '一番小さい素数は？', a: '2' },
+      { s: '数学', q: '10より小さい素数のうち最大の数は？', a: '7' },
+      { s: '数学', q: '12と18の最大公約数は？', a: '6' },
+      { s: '数学', q: '12と18の最小公倍数は？', a: '36' },
+      { s: '数学', q: '8と12の最大公約数は？', a: '4' },
+      { s: '数学', q: '8と12の最小公倍数は？', a: '24' },
+      { s: '数学', q: '1時間は何分？（数字のみ）', a: '60' },
+      { s: '数学', q: '1時間は何秒？（数字のみ）', a: '3600' },
+      { s: '数学', q: '1kmは何m？（数字のみ）', a: '1000' },
+      { s: '数学', q: '1mは何cm？（数字のみ）', a: '100' },
+      { s: '数学', q: '250の10%は？', a: '25' },
+      { s: '数学', q: '200の25%は？', a: '50' },
+      { s: '数学', q: '100の50%は？', a: '50' },
+      { s: '数学', q: '底辺6・高さ4の三角形の面積は？', a: '12' },
+      { s: '数学', q: '底辺8・高さ5の平行四辺形の面積は？', a: '40' },
+      { s: '数学', q: '1辺が5の正方形の周の長さは？', a: '20' },
+      { s: '数学', q: '1辺が4の立方体の体積は？', a: '64' },
+      { s: '数学', q: '1辺が3の立方体の表面積は？', a: '54' },
+      { s: '数学', q: 'y = 3x で x = 4 のとき y = ?', a: '12' },
+      { s: '数学', q: 'y = -2x + 5 で x = 3 のとき y = ?', a: '-1' },
+      { s: '数学', q: 'y = 12/x で x = 4 のとき y = ?', a: '3' },
+      { s: '数学', q: 'ルート16の値は？', a: '4' },
+      { s: '数学', q: 'ルート25の値は？', a: '5' },
+      { s: '数学', q: 'ルート36の値は？', a: '6' },
+      { s: '数学', q: 'ルート49の値は？', a: '7' },
+      { s: '数学', q: 'ルート64の値は？', a: '8' },
+      { s: '数学', q: 'ルート81の値は？', a: '9' },
+      { s: '数学', q: 'ルート100の値は？', a: '10' },
+      { s: '数学', q: '直角三角形で斜辺以外の2辺が3と4のとき斜辺は？', a: '5' },
+      { s: '数学', q: 'サイコロ1個を投げたとき偶数の目が出る確率（分母2）→分子は？', a: '1' },
+      { s: '数学', q: '0より大きい数を「何の数」という？（漢字）', a: '正の数' },
+
+      // --- 理科（60問：化学式なし、元素記号は大文字・小文字を厳密判定） ---
+      { s: '理科', q: '水素の元素記号は？', a: 'H', caseSensitive: true },
+      { s: '理科', q: '酸素の元素記号は？', a: 'O', caseSensitive: true },
+      { s: '理科', q: '炭素の元素記号は？', a: 'C', caseSensitive: true },
+      { s: '理科', q: '窒素の元素記号は？', a: 'N', caseSensitive: true },
+      { s: '理科', q: '鉄の元素記号は？', a: 'Fe', caseSensitive: true },
+      { s: '理科', q: '銅の元素記号は？', a: 'Cu', caseSensitive: true },
+      { s: '理科', q: '銀の元素記号は？', a: 'Ag', caseSensitive: true },
+      { s: '理科', q: '金の元素記号は？', a: 'Au', caseSensitive: true },
+      { s: '理科', q: 'ナトリウムの元素記号は？', a: 'Na', caseSensitive: true },
+      { s: '理科', q: '塩素の元素記号は？', a: 'Cl', caseSensitive: true },
+      { s: '理科', q: 'マグネシウムの元素記号は？', a: 'Mg', caseSensitive: true },
+      { s: '理科', q: 'アルミニウムの元素記号は？', a: 'Al', caseSensitive: true },
+      { s: '理科', q: '亜鉛の元素記号は？', a: 'Zn', caseSensitive: true },
+      { s: '理科', q: '硫黄の元素記号は？', a: 'S', caseSensitive: true },
+      { s: '理科', q: 'カリウムの元素記号は？', a: 'K', caseSensitive: true },
+      { s: '理科', q: 'カルシウムの元素記号は？', a: 'Ca', caseSensitive: true },
+      { s: '理科', q: 'ヘリウムの元素記号は？', a: 'He', caseSensitive: true },
+      { s: '理科', q: 'リチウムの元素記号は？', a: 'Li', caseSensitive: true },
+      { s: '理科', q: 'ケイ素の元素記号は？', a: 'Si', caseSensitive: true },
+      { s: '理科', q: 'リンの元素記号は？', a: 'P', caseSensitive: true },
+      { s: '理科', q: '植物が光を使ってでんぷんを作るはたらきは？', a: '光合成' },
+      { s: '理科', q: '葉の裏側に多い、気体が出入りするすき間は？', a: '気孔' },
+      { s: '理科', q: '葉から水蒸気が空気中に出ていく現象は？', a: '蒸散' },
+      { s: '理科', q: '根から吸い上げた水や養分が通る管は？', a: '道管' },
+      { s: '理科', q: '光合成で作られた養分が通る管は？', a: '師管' },
+      { s: '理科', q: '酸素と結びつく化学変化を何という？', a: '酸化' },
+      { s: '理科', q: '酸化物から酸素を奪う化学変化は？', a: '還元' },
+      { s: '理科', q: '1つの物質が2種類以上の物質に分かれる変化は？', a: '分解' },
+      { s: '理科', q: '化学変化の前後で全体の質量が変わらない法則は？', a: '質量保存の法則' },
+      { s: '理科', q: '酸性の水溶液にBTB溶液を加えると何色になる？', a: '黄色' },
+      { s: '理科', q: '中性の水溶液にBTB溶液を加えると何色になる？', a: '緑色' },
+      { s: '理科', q: 'アルカリ性の水溶液にBTB溶液を加えると何色になる？', a: '青色' },
+      { s: '理科', q: '電流の単位は？（カタカナ）', a: 'アンペア' },
+      { s: '理科', q: '電圧の単位は？（カタカナ）', a: 'ボルト' },
+      { s: '理科', q: '電気抵抗の単位は？（カタカナ）', a: 'オーム' },
+      { s: '理科', q: '電力の単位は？（カタカナ）', a: 'ワット' },
+      { s: '理科', q: '力の大きさの単位は？（カタカナ）', a: 'ニュートン' },
+      { s: '理科', q: '圧力の単位は？（カタカナ）', a: 'パスカル' },
+      { s: '理科', q: '音の高さは何で決まる？（漢字3字）', a: '振動数' },
+      { s: '理科', q: '音の大きさは何で決まる？（漢字2字）', a: '振幅' },
+      { s: '理科', q: '地震の最初に届く小さなゆれの波は？（アルファベット1字）', a: 'P' },
+      { s: '理科', q: '地震のあとから届く大きなゆれの波は？（アルファベット1字）', a: 'S' },
+      { s: '理科', q: '地震が発生した地下の場所を何という？', a: '震源' },
+      { s: '理科', q: 'マグマが冷え固まってできた岩石の総称は？', a: '火成岩' },
+      { s: '理科', q: '地表近くで急に冷え固まった火成岩は？', a: '火山岩' },
+      { s: '理科', q: '地下深くでゆっくり冷え固まった火成岩は？', a: '深成岩' },
+      { s: '理科', q: '動物の血液を全身に送り出す器官は？', a: '心臓' },
+      { s: '理科', q: '血液中で酸素を運ぶ細胞は？', a: '赤血球' },
+      { s: '理科', q: '血液中で体内に侵入した細菌などを分解する細胞は？', a: '白血球' },
+      { s: '理科', q: '脳やせきずいをまとめて何神経という？', a: '中枢神経' },
+      { s: '理科', q: '自分の意思とは無関係に起こる反応を何という？', a: '反射' },
+      { s: '理科', q: '固体から液体になる温度を何という？', a: '融点' },
+      { s: '理科', q: '液体から気体になる温度を何という？', a: '沸点' },
+      { s: '理科', q: '水溶液にとけている物質を何という？', a: '溶質' },
+      { s: '理科', q: '物質をとかしている液体を何という？', a: '溶媒' },
+      { s: '理科', q: '太陽系で太陽に最も近い惑星は？', a: '水星' },
+      { s: '理科', q: '太陽系で最も大きい惑星は？', a: '木星' },
+      { s: '理科', q: '輪が特徴的な太陽系の惑星は？', a: '土星' },
+      { s: '理科', q: '北極星がある方角は？', a: '北' },
+      { s: '理科', q: '日本の天気は一般にどの方向からどの方向へ動く？（「西から東」など）', a: '西から東' },
+
+      // --- 社会（60問） ---
+      { s: '社会', q: '日本の首都は？（都・府・県なしでも可）', a: '東京' },
+      { s: '社会', q: '日本最高峰の山は？', a: '富士山' },
+      { s: '社会', q: '日本で最も長い川は？', a: '信濃川' },
+      { s: '社会', q: '日本で最も流域面積が広い川は？', a: '利根川' },
+      { s: '社会', q: '日本で最も大きい湖は？', a: '琵琶湖' },
+      { s: '社会', q: '日本で最も面積が大きい都道府県は？', a: '北海道' },
+      { s: '社会', q: '日本で最も面積が小さい都道府県は？', a: '香川県' },
+      { s: '社会', q: '鎌倉幕府を開いた人物は？', a: '源頼朝' },
+      { s: '社会', q: '室町幕府を開いた人物は？', a: '足利尊氏' },
+      { s: '社会', q: '江戸幕府を開いた人物は？', a: '徳川家康' },
+      { s: '社会', q: '大化の改新を進めた中心人物の一人、のちの天智天皇は？', a: '中大兄皇子' },
+      { s: '社会', q: '冠位十二階や十七条の憲法を定めた人物は？', a: '聖徳太子' },
+      { s: '社会', q: '奈良時代に東大寺に大仏を造らせた天皇は？', a: '聖武天皇' },
+      { s: '社会', q: '平安京へ都を移した天皇は？', a: '桓武天皇' },
+      { s: '社会', q: '源氏物語を書いた平安時代の女性作家は？', a: '紫式部' },
+      { s: '社会', q: '枕草子を書いた平安時代の女性作家は？', a: '清少納言' },
+      { s: '社会', q: '本能寺の変で倒れた戦国武将は？', a: '織田信長' },
+      { s: '社会', q: '全国を統一し太閤検地や刀狩を行った人物は？', a: '豊臣秀吉' },
+      { s: '社会', q: '1600年に起きた天下分け目の戦いは？', a: '関ヶ原の戦い' },
+      { s: '社会', q: '1853年に黒船で来航したアメリカ人は？', a: 'ペリー' },
+      { s: '社会', q: '薩長同盟を仲介した土佐藩出身の人物は？', a: '坂本龍馬' },
+      { s: '社会', q: '1867年に政権を朝廷に返上した出来事は？', a: '大政奉還' },
+      { s: '社会', q: '日本で唯一の立法機関は？', a: '国会' },
+      { s: '社会', q: '行政権をもつ機関は？', a: '内閣' },
+      { s: '社会', q: '司法権をもつ機関は？', a: '裁判所' },
+      { s: '社会', q: '日本国憲法の三原則の1つ、主権が国民にあることは？', a: '国民主権' },
+      { s: '社会', q: '日本国憲法の三原則の1つ、戦争を放棄することは？', a: '平和主義' },
+      { s: '社会', q: '日本国憲法の三原則の1つ、生まれながらに持つ権利を守ることは？', a: '基本的人権の尊重' },
+      { s: '社会', q: '国会の議長のうち、優越が認められているのはどちらの院？', a: '衆議院' },
+      { s: '社会', q: '参議院議員の任期は何年？（数字のみ）', a: '6' },
+      { s: '社会', q: '衆議院議員の任期は何年？（数字のみ）', a: '4' },
+      { s: '社会', q: '選挙で投票できる年齢は何歳以上？（数字のみ）', a: '18' },
+      { s: '社会', q: '世界最大の面積をもつ国は？', a: 'ロシア' },
+      { s: '社会', q: '世界で最も高い山脈は？', a: 'ヒマラヤ山脈' },
+      { s: '社会', q: 'エジプトを流れる世界最長級の川は？', a: 'ナイル川' },
+      { s: '社会', q: 'ブラジルを流れる流域面積世界最大の川は？', a: 'アマゾン川' },
+      { s: '社会', q: '赤道が通るアフリカの中央部の森林地帯は？', a: '熱帯雨林' },
+      { s: '社会', q: '日本標準時子午線が通る兵庫県明石市は東経何度？（数字のみ）', a: '135' },
+      { s: '社会', q: '地球の北極と南極を結び、経度の基準となる線は？', a: '本初子午線' },
+      { s: '社会', q: '九州地方で活発な火山活動がある熊本県の山は？', a: '阿蘇山' },
+      { s: '社会', q: '中国の首都は？', a: '北京' },
+      { s: '社会', q: '韓国の首都は？', a: 'ソウル' },
+      { s: '社会', q: 'アメリカの首都は？', a: 'ワシントン' },
+      { s: '社会', q: 'イギリスの首都は？', a: 'ロンドン' },
+      { s: '社会', q: 'フランスの首都は？', a: 'パリ' },
+      { s: '社会', q: 'ドイツの首都は？', a: 'ベルリン' },
+      { s: '社会', q: 'イタリアの首都は？', a: 'ローマ' },
+      { s: '社会', q: 'オーストラリアの首都は？', a: 'キャンベラ' },
+      { s: '社会', q: '鎌倉時代に中国から2度攻めてきた出来事を何という？', a: '元寇' },
+      { s: '社会', q: '江戸時代にオランダ・中国などとだけ交易した政策を何という？', a: '鎖国' },
+      { s: '社会', q: '長崎の出島で江戸時代に交易したヨーロッパの国は？', a: 'オランダ' },
+      { s: '社会', q: '享保の改革を行った8代将軍は？', a: '徳川吉宗' },
+      { s: '社会', q: '大日本帝国憲法が発布されたのは西暦何年？（数字のみ）', a: '1889' },
+      { s: '社会', q: '第一次世界大戦が始まったのは西暦何年？（数字のみ）', a: '1914' },
+      { s: '社会', q: '国際連合が設立されたのは西暦何年？（数字のみ）', a: '1945' },
+      { s: '社会', q: '日本国憲法が公布されたのは西暦何年？（数字のみ）', a: '1946' },
+      { s: '社会', q: '裁判の公正を保つために3回まで裁判を受けられる制度は？', a: '三審制' },
+      { s: '社会', q: '国民の義務の1つ、税金を納める義務を何という？', a: '納税の義務' },
+      { s: '社会', q: '物価が継続的に上がる現象をカタカナ3字で？', a: 'インフレ' },
+      { s: '社会', q: '物価が継続的に下がる現象をカタカナ3字で？', a: 'デフレ' },
+
+      // --- 国語（60問） ---
+      { s: '国語', q: '「一石二鳥」の意味：一つの行動でいくつの利益を得ること？（漢字1字）', a: '二' },
+      { s: '国語', q: '「犬も歩けば（ ）に当たる」の（ ）は？（漢字1字）', a: '棒' },
+      { s: '国語', q: '「猿も木から（ ）」の（ ）は？（ひらがな）', a: 'おちる' },
+      { s: '国語', q: '「石の上にも（ ）年」の（ ）は？（数字）', a: '3' },
+      { s: '国語', q: '「塵も積もれば（ ）となる」の（ ）は？（漢字1字）', a: '山' },
+      { s: '国語', q: '「急がば（ ）」の（ ）は？（ひらがな）', a: 'まわれ' },
+      { s: '国語', q: '「百聞は（ ）に如かず」の（ ）は？（漢字2字）', a: '一見' },
+      { s: '国語', q: '「類は（ ）を呼ぶ」の（ ）は？（漢字1字）', a: '友' },
+      { s: '国語', q: '「案ずるより産むが（ ）」の（ ）は？（ひらがな）', a: 'やすし' },
+      { s: '国語', q: '「（ ）の耳に念仏」の（ ）は？（漢字1字）', a: '馬' },
+      { s: '国語', q: '「（ ）に小判」の（ ）は？（漢字1字）', a: '猫' },
+      { s: '国語', q: '「（ ）の川流れ」の（ ）は？（漢字2字）', a: '河童' },
+      { s: '国語', q: '「（ ）からぼた餅」の（ ）は？（漢字1字）', a: '棚' },
+      { s: '国語', q: '「（ ）は口ほどに物を言う」の（ ）は？（漢字1字）', a: '目' },
+      { s: '国語', q: '「能ある鷹は（ ）を隠す」の（ ）は？（漢字1字）', a: '爪' },
+      { s: '国語', q: '「弱い犬ほどよく（ ）」の（ ）は？（ひらがな）', a: 'ほえる' },
+      { s: '国語', q: '「大きい」の対義語は？', a: '小さい' },
+      { s: '国語', q: '「長い」の対義語は？', a: '短い' },
+      { s: '国語', q: '「広い」の対義語は？', a: '狭い' },
+      { s: '国語', q: '「厚い」の対義語は？', a: '薄い' },
+      { s: '国語', q: '「深い」の対義語は？', a: '浅い' },
+      { s: '国語', q: '「強い」の対義語は？', a: '弱い' },
+      { s: '国語', q: '「新しい」の対義語は？', a: '古い' },
+      { s: '国語', q: '「明るい」の対義語は？', a: '暗い' },
+      { s: '国語', q: '「出発」の対義語は？', a: '到着' },
+      { s: '国語', q: '「輸入」の対義語は？', a: '輸出' },
+      { s: '国語', q: '「増加」の対義語は？', a: '減少' },
+      { s: '国語', q: '「賛成」の対義語は？', a: '反対' },
+      { s: '国語', q: '「具体」の対義語は？', a: '抽象' },
+      { s: '国語', q: '「原因」の対義語は？', a: '結果' },
+      { s: '国語', q: '「積極的」の対義語は？', a: '消極的' },
+      { s: '国語', q: '「主観」の対義語は？', a: '客観' },
+      { s: '国語', q: '「成功」の対義語は？', a: '失敗' },
+      { s: '国語', q: '「質問」の対義語は？', a: '回答' },
+      { s: '国語', q: '「勝利」の対義語は？', a: '敗北' },
+      { s: '国語', q: '「安全」の対義語は？', a: '危険' },
+      { s: '国語', q: '「自然」の対義語は？', a: '人工' },
+      { s: '国語', q: '「未来」の対義語は？', a: '過去' },
+      { s: '国語', q: '「一挙両得」と同じく1度で2つの得を表す四字熟語は？', a: '一石二鳥' },
+      { s: '国語', q: '「十人（ ）」好みや考えが人それぞれ違うこと', a: '十色' },
+      { s: '国語', q: '「七転（ ）」何度失敗しても立ち上がること', a: '八起' },
+      { s: '国語', q: '「一期（ ）」一生に一度の機会', a: '一会' },
+      { s: '国語', q: '「弱肉（ ）」強いものが弱いものをえさにすること', a: '強食' },
+      { s: '国語', q: '「自業（ ）」自分の行いの報いを自分で受けること', a: '自得' },
+      { s: '国語', q: '「以心（ ）」言葉に出さなくても心と心で通じ合うこと', a: '伝心' },
+      { s: '国語', q: '「（ ）不乱」心を乱さず1つのことに集中すること', a: '一心' },
+      { s: '国語', q: '「走る」「読む」「書く」などの品詞は？', a: '動詞' },
+      { s: '国語', q: '「美しい」「高い」など「い」で終わる品詞は？', a: '形容詞' },
+      { s: '国語', q: '「静かだ」「元気だ」など「だ」で終わる品詞は？', a: '形容動詞' },
+      { s: '国語', q: '「学校」「リンゴ」などものの名前を表す品詞は？', a: '名詞' },
+      { s: '国語', q: '「しかし」「だから」など文と文をつなぐ品詞は？', a: '接続詞' },
+      { s: '国語', q: '「ああ」「はい」など感動や返事を表す品詞は？', a: '感動詞' },
+      { s: '国語', q: '五・七・五で季節の言葉（季語）を入れる詩は？', a: '俳句' },
+      { s: '国語', q: '五・七・五・七・七の三十一音で詠む詩は？', a: '短歌' },
+      { s: '国語', q: '「～のように」とたとえる表現技法は？', a: '直喩' },
+      { s: '国語', q: '人間でないものを人間にたとえる表現技法は？', a: '擬人法' },
+      { s: '国語', q: '「竹取物語」の主人公は誰？', a: 'かぐや姫' },
+      { s: '国語', q: '「走れメロス」の作者は？', a: '太宰治' },
+      { s: '国語', q: '「吾輩は猫である」の作者は？', a: '夏目漱石' },
+      { s: '国語', q: '「銀河鉄道の夜」の作者は？', a: '宮沢賢治' }
+    ];
+
+    // ==================== Lv.1 ガチャ ====================
+    let gachaList = [];
+    let gachaIndex = 0;
+
+    function startGacha() {
+      gachaList = shuffleArray(sprintQuestions).slice(0, 3);
+      gachaIndex = 0;
+      showView('gacha');
+      renderGacha();
+    }
+
+    function renderGacha() {
+      const box = document.getElementById('gacha-content');
+      document.getElementById('gacha-progress').textContent = `${Math.min(gachaIndex + 1, 3)} / 3 問目`;
+
+      if (gachaIndex >= 3) {
+        awardStamp('copper');
+        box.innerHTML = `
+          <div class="text-center py-6 space-y-4">
+            <div class="text-5xl">🎉</div>
+            <h3 class="text-xl font-bold">3問クリア！銅スタンプ獲得！</h3>
+            <button onclick="showView('home')" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl">ホームへ戻る</button>
+          </div>`;
+        return;
+      }
+
+      const item = gachaList[gachaIndex];
+      box.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold px-2 py-0.5 bg-amber-100 text-amber-800 rounded">${item.s}</span>
+            ${item.caseSensitive ? '<span class="text-xs font-bold px-2 py-0.5 bg-rose-100 text-rose-700 rounded">大文字・小文字を区別</span>' : ''}
+          </div>
+          <p class="text-xl font-bold">${item.q}</p>
+          <div id="gacha-ans-area" class="hidden p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
+            <p class="text-sm text-emerald-700 font-bold">答え</p>
+            <p class="text-2xl font-black text-emerald-900">${item.a}</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="document.getElementById('gacha-ans-area').classList.remove('hidden')" class="flex-1 bg-slate-200 hover:bg-slate-300 font-bold py-3 rounded-xl">答えを見る</button>
+            <button onclick="gachaIndex++; renderGacha();" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-xl">次へ →</button>
+          </div>
+        </div>`;
+    }
+
+    // ==================== Lv.1 60秒・用語スプリント ====================
+    let sprintPool = [];
+    let sprintIndex = 0;
+    let sprintScore = 0;
+    let sprintTime = 60;
+    let sprintTimerId = null;
+    let sprintHistory = [];
+    let sprintBest = Number(localStorage.getItem('sprint_best_v1') || '0');
+
+    function startSprintIntro() {
+      document.getElementById('sprint-best').textContent = sprintBest;
+      document.getElementById('sprint-intro').classList.remove('hidden');
+      document.getElementById('sprint-play').classList.add('hidden');
+      document.getElementById('sprint-result').classList.add('hidden');
+      showView('sprint');
+    }
+
+    function startSprint() {
+      if (sprintTimerId) clearInterval(sprintTimerId);
+      sprintPool = shuffleArray(sprintQuestions);
+      sprintIndex = 0;
+      sprintScore = 0;
+      sprintTime = 60;
+      sprintHistory = [];
+
+      document.getElementById('sprint-score').textContent = '0';
+      document.getElementById('sprint-timer').textContent = '60';
+      document.getElementById('sprint-feedback').textContent = '';
+
+      document.getElementById('sprint-intro').classList.add('hidden');
+      document.getElementById('sprint-result').classList.add('hidden');
+      document.getElementById('sprint-play').classList.remove('hidden');
+
+      renderSprintQuestion();
+      document.getElementById('sprint-input').focus();
+
+      sprintTimerId = setInterval(() => {
+        sprintTime--;
+        document.getElementById('sprint-timer').textContent = sprintTime;
+        if (sprintTime <= 0) {
+          endSprint();
         }
+      }, 1000);
+    }
 
-        function loadStamps() {
-            try {
-                return JSON.parse(localStorage.getItem(STORAGE_KEY_STAMPS)) || {};
-            } catch {
-                return {};
-            }
+    function renderSprintQuestion() {
+      if (sprintIndex >= sprintPool.length) {
+        endSprint();
+        return;
+      }
+      const item = sprintPool[sprintIndex];
+      document.getElementById('sprint-subj').textContent = item.s;
+      document.getElementById('sprint-q').textContent = item.q;
+      document.getElementById('sprint-case-badge').classList.toggle('hidden', !item.caseSensitive);
+      document.getElementById('sprint-input').value = '';
+    }
+
+    function normalizeAnswer(str, caseSensitive) {
+      const trimmed = str.trim();
+      return caseSensitive ? trimmed : trimmed.toLowerCase();
+    }
+
+    function submitSprintAnswer(e) {
+      e.preventDefault();
+      if (sprintIndex >= sprintPool.length) return;
+      const item = sprintPool[sprintIndex];
+      const rawInput = document.getElementById('sprint-input').value.trim();
+      if (!rawInput) return;
+
+      const userAns = normalizeAnswer(rawInput, item.caseSensitive);
+      const correctAns = normalizeAnswer(item.a, item.caseSensitive);
+      const isCorrect = userAns === correctAns;
+      const caseMistake = item.caseSensitive && !isCorrect && rawInput.toLowerCase() === item.a.toLowerCase();
+
+      sprintHistory.push({
+        subj: item.s,
+        q: item.q,
+        user: rawInput,
+        ans: item.a,
+        ok: isCorrect,
+        caseMistake
+      });
+
+      const fb = document.getElementById('sprint-feedback');
+      if (isCorrect) {
+        sprintScore++;
+        document.getElementById('sprint-score').textContent = sprintScore;
+        fb.textContent = '○ 正解！';
+        fb.className = 'text-sm font-bold text-emerald-600 h-5';
+      } else {
+        fb.textContent = caseMistake ? `× おしい！大文字・小文字に注意（正：${item.a}）` : `× 正答：${item.a}`;
+        fb.className = 'text-sm font-bold text-rose-600 h-5';
+      }
+
+      sprintIndex++;
+      renderSprintQuestion();
+      document.getElementById('sprint-input').focus();
+    }
+
+    function passSprint() {
+      if (sprintIndex >= sprintPool.length) return;
+      const item = sprintPool[sprintIndex];
+      sprintHistory.push({
+        subj: item.s,
+        q: item.q,
+        user: '（パス）',
+        ans: item.a,
+        ok: false,
+        caseMistake: false
+      });
+      const fb = document.getElementById('sprint-feedback');
+      fb.textContent = `パス（正答：${item.a}）`;
+      fb.className = 'text-sm font-bold text-slate-500 h-5';
+      sprintIndex++;
+      renderSprintQuestion();
+      document.getElementById('sprint-input').focus();
+    }
+
+    function endSprint() {
+      if (sprintTimerId) { clearInterval(sprintTimerId); sprintTimerId = null; }
+      document.getElementById('sprint-play').classList.add('hidden');
+      document.getElementById('sprint-result').classList.remove('hidden');
+
+      if (sprintScore > sprintBest) {
+        sprintBest = sprintScore;
+        localStorage.setItem('sprint_best_v1', String(sprintBest));
+        document.getElementById('sprint-best').textContent = sprintBest;
+      }
+
+      const total = sprintHistory.length;
+      const acc = total > 0 ? Math.round((sprintScore / total) * 100) : 0;
+      document.getElementById('sprint-final-score').textContent = sprintScore;
+      document.getElementById('sprint-total-answered').textContent = total;
+      document.getElementById('sprint-accuracy').textContent = acc;
+
+      const list = document.getElementById('sprint-history-list');
+      if (total === 0) {
+        list.innerHTML = `<p class="text-sm text-slate-500 text-center py-4">解答した問題がありませんでした。</p>`;
+      } else {
+        list.innerHTML = sprintHistory.map(h => `
+          <div class="flex items-start gap-3 p-3 rounded-xl border ${h.ok ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/70 border-rose-200'}">
+            <span class="w-7 h-7 rounded-full flex items-center justify-center font-black text-sm shrink-0 ${h.ok ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'}">
+              ${h.ok ? '○' : '×'}
+            </span>
+            <div class="text-xs sm:text-sm flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-0.5">
+                <span class="px-1.5 py-0.5 bg-white rounded border border-slate-200 text-[10px] font-bold text-slate-600">${h.subj}</span>
+                <span class="font-bold text-slate-800">${h.q}</span>
+              </div>
+              <div class="text-slate-600">
+                あなた：<span class="font-bold ${h.ok ? 'text-emerald-700' : 'text-rose-700'}">${h.user}</span>
+                ${h.ok ? '' : ` ／ 正答例：<span class="font-bold text-indigo-700">${h.ans}</span>`}
+                ${h.caseMistake ? '<span class="ml-1 text-[11px] font-bold text-rose-600">（※大文字・小文字に注意）</span>' : ''}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      awardStamp('copper');
+    }
+
+    // ==================== Lv.2 音声一問一答 ====================
+    const voiceBank = [
+      { q: '日本で最も長い川は？', a: '信濃川' },
+      { q: '植物が光を使ってでんぷんを作るはたらきは？', a: '光合成' },
+      { q: '鎌倉幕府を開いた人物は？', a: '源頼朝' }
+    ];
+    let voiceIdx = 0;
+
+    function startVoiceQuiz() {
+      voiceIdx = 0;
+      showView('voice');
+      renderVoice();
+    }
+
+    function renderVoice() {
+      const box = document.getElementById('voice-content');
+      document.getElementById('voice-progress').textContent = `${Math.min(voiceIdx + 1, voiceBank.length)} / ${voiceBank.length} 問目`;
+
+      if (voiceIdx >= voiceBank.length) {
+        awardStamp('silver');
+        box.innerHTML = `
+          <div class="text-center py-6 space-y-4">
+            <div class="text-5xl">🥈</div>
+            <h3 class="text-xl font-bold">おつかれさま！銀スタンプ獲得！</h3>
+            <button onclick="showView('home')" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl">ホームへ戻る</button>
+          </div>`;
+        return;
+      }
+
+      const item = voiceBank[voiceIdx];
+      box.innerHTML = `
+        <p class="text-xl font-bold">${item.q}</p>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="runSpeech()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-3 rounded-xl">🎤 声で答える</button>
+          <input id="voice-text" type="text" placeholder="文字入力でもOK" class="border border-slate-300 rounded-xl px-3 py-2 flex-1" />
+          <button onclick="checkVoice(document.getElementById('voice-text').value)" class="bg-slate-700 text-white font-bold px-4 py-2 rounded-xl">判定</button>
+        </div>
+        <p id="voice-result" class="text-sm font-bold min-h-6"></p>`;
+    }
+
+    function runSpeech() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('このブラウザは音声入力に非対応です。文字入力を使ってください。');
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'ja-JP';
+      rec.onresult = (e) => {
+        const text = e.results[0][0].transcript;
+        document.getElementById('voice-text').value = text;
+        checkVoice(text);
+      };
+      rec.start();
+    }
+
+    function checkVoice(val) {
+      const item = voiceBank[voiceIdx];
+      const res = document.getElementById('voice-result');
+      if (val.trim().includes(item.a)) {
+        res.textContent = `○ 正解！（${item.a}）`;
+        res.className = 'text-sm font-bold text-emerald-600';
+      } else {
+        res.textContent = `× おしい！正答：${item.a}`;
+        res.className = 'text-sm font-bold text-rose-600';
+      }
+      setTimeout(() => { voiceIdx++; renderVoice(); }, 1000);
+    }
+
+    // ==================== Lv.3 ノート1ページ・ジェネレーター ====================
+    const nbData = {
+      '中1': {
+        '数学': {
+          '正負の数の加法・減法': [
+            { q: '(+7) + (-4)', a: '+3', e: '異符号の和は絶対値の差に大きい方の符号をつけます。' },
+            { q: '(-8) + (-5)', a: '-13', e: '同符号の和は絶対値の和に共通の符号をつけます。' },
+            { q: '(+6) - (+11)', a: '-5', e: '引く数の符号を変えて加法になおします。' },
+            { q: '(-9) - (-4)', a: '-5', e: '(-9) + (+4) = -5 です。' },
+            { q: '(-3) + (+8) - (-2)', a: '+7', e: '(-3) + 8 + 2 = 7 になります。' }
+          ]
+        },
+        '英語': {
+          'be動詞の文': [
+            { q: '私は中学生です。', a: 'I am a junior high school student.', e: '主語がIのときのbe動詞はamです。' },
+            { q: 'あなたは忙しいですか。', a: 'Are you busy?', e: 'be動詞を前に出して疑問文にします。' },
+            { q: '彼は私の兄ではありません。', a: 'He is not my brother.', e: 'be動詞の後ろにnotを置きます。' },
+            { q: 'ケンは東京出身です。', a: 'Ken is from Tokyo.', e: '「〜出身です」は be from 〜 です。' },
+            { q: 'これはあなたのペンです。', a: 'This is your pen.', e: '「これは〜」は This is 〜 を使います。' }
+          ]
         }
-
-        function saveStamps(stamps) {
-            localStorage.setItem(STORAGE_KEY_STAMPS, JSON.stringify(stamps));
-        }
-
-        /* =========================================================
-           3. 画面遷移（SPA）
-        ========================================================= */
-        function navigateTo(viewName) {
-            // タイマーが動いていたら停止
-            if (sprintTimerId) {
-                clearInterval(sprintTimerId);
-                sprintTimerId = null;
-            }
-            // 音声認識が動いていたら停止
-            if (recognition && isRecording) {
-                try { recognition.stop(); } catch {}
-            }
-
-            const views = ['home', 'gacha', 'sprint', 'voice', 'note'];
-            views.forEach(v => {
-                const el = document.getElementById(`view-${v}`);
-                if (el) el.classList.toggle('hidden', v !== viewName);
-            });
-
-            const backBtn = document.getElementById('btn-back-home');
-            const brand = document.getElementById('header-brand');
-            if (viewName === 'home') {
-                backBtn.classList.add('hidden');
-                brand.classList.remove('hidden');
-                renderCalendar();
-                updateCounterDisplay();
-            } else {
-                backBtn.classList.remove('hidden');
-                brand.classList.add('hidden');
-            }
-
-            if (viewName === 'gacha') resetGachaView();
-            if (viewName === 'sprint') resetSprintView();
-            if (viewName === 'voice') resetVoiceView();
-            if (viewName === 'note') initNoteView();
-
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            lucide.createIcons();
-        }
-
-        /* =========================================================
-           4. スタンプ獲得・お祝い演出・カレンダー描画
-        ========================================================= */
-        function claimStamp(level, source) {
-            const today = getTodayKey();
-            const stamps = loadStamps();
-            const current = stamps[today];
-
-            let msg = '';
-            if (!current || STAMP_RANK[level] > STAMP_RANK[current]) {
-                stamps[today] = level;
-                saveStamps(stamps);
-                const label = level === 'gold' ? '金' : level === 'silver' ? '銀' : '銅';
-                msg = current
-                    ? `グレードアップ！今日のスタンプが【${label}】になりました！`
-                    : `やったね！今日の【${label}スタンプ】をゲットしました！`;
-            } else {
-                msg = 'おつかれさま！今日もがんばりポイント+1！';
-            }
-
-            // みんなのがんばりカウンターも +1
-            const bonus = parseInt(localStorage.getItem(STORAGE_KEY_COUNTER) || '0', 10) + 1;
-            localStorage.setItem(STORAGE_KEY_COUNTER, String(bonus));
-
-            launchConfetti();
-            showToast(msg);
-
-            setTimeout(() => {
-                navigateTo('home');
-            }, 900);
-        }
-
-        function launchConfetti() {
-            const colors = ['#fbbf24', '#f59e0b', '#38bdf8', '#818cf8', '#34d399', '#fb7185'];
-            for (let i = 0; i < 45; i++) {
-                const piece = document.createElement('div');
-                piece.className = 'confetti-piece';
-                piece.style.left = Math.random() * 100 + 'vw';
-                piece.style.width = (6 + Math.random() * 7) + 'px';
-                piece.style.height = (6 + Math.random() * 10) + 'px';
-                piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-                piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
-                piece.style.animationDuration = (1.6 + Math.random() * 1.4) + 's';
-                piece.style.animationDelay = (Math.random() * 0.25) + 's';
-                document.body.appendChild(piece);
-                setTimeout(() => piece.remove(), 3500);
-            }
-        }
-
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-msg').textContent = message;
-            toast.classList.remove('opacity-0', 'pointer-events-none');
-            toast.classList.add('opacity-100');
-            setTimeout(() => {
-                toast.classList.remove('opacity-100');
-                toast.classList.add('opacity-0', 'pointer-events-none');
-            }, 2800);
-        }
-
-        function updateCounterDisplay() {
-            const bonus = parseInt(localStorage.getItem(STORAGE_KEY_COUNTER) || '0', 10);
-            document.getElementById('counter-today-stamps').textContent = 128 + bonus;
-            document.getElementById('counter-active-users').textContent = 12 + (new Date().getMinutes() % 7);
-        }
-
-        function calculateStreak(stamps) {
-            let streak = 0;
-            const d = new Date();
-            // 今日まだスタンプがなければ昨日から数える
-            const todayKey = getTodayKey();
-            if (!stamps[todayKey]) {
-                d.setDate(d.getDate() - 1);
-            }
-            while (true) {
-                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                if (stamps[key]) {
-                    streak++;
-                    d.setDate(d.getDate() - 1);
-                } else {
-                    break;
-                }
-            }
-            return streak;
-        }
-
-        function renderCalendar() {
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = now.getMonth();
-            const todayDate = now.getDate();
-
-            document.getElementById('calendar-month-title').textContent = `${year}年${month + 1}月`;
-
-            const firstDay = new Date(year, month, 1).getDay();
-            const daysInMonth = new Date(year, month + 1, 0).getDate();
-            const stamps = loadStamps();
-
-            let goldCount = 0, silverCount = 0, bronzeCount = 0;
-            const grid = document.getElementById('calendar-grid');
-            grid.innerHTML = '';
-
-            // 空白セル
-            for (let i = 0; i < firstDay; i++) {
-                const empty = document.createElement('div');
-                empty.className = 'h-14 sm:h-16 rounded-xl bg-slate-50/50';
-                grid.appendChild(empty);
-            }
-
-            // 日付セル
-            for (let day = 1; day <= daysInMonth; day++) {
-                const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                const level = stamps[key];
-                const isToday = day === todayDate;
-
-                if (level === 'gold') goldCount++;
-                if (level === 'silver') silverCount++;
-                if (level === 'bronze') bronzeCount++;
-
-                const cell = document.createElement('div');
-                cell.className = `h-14 sm:h-16 rounded-xl border flex flex-col items-center justify-between p-1.5 transition ${
-                    isToday ? 'border-indigo-500 bg-indigo-50/50 ring-2 ring-indigo-200' : 'border-slate-200 bg-white'
-                }`;
-
-                const num = document.createElement('span');
-                num.className = `text-[11px] font-bold self-start leading-none ${isToday ? 'text-indigo-700' : 'text-slate-500'}`;
-                num.textContent = day;
-                cell.appendChild(num);
-
-                if (level) {
-                    const badge = document.createElement('div');
-                    const iconName = level === 'gold' ? 'crown' : level === 'silver' ? 'award' : 'medal';
-                    const cls = level === 'gold' ? 'stamp-gold' : level === 'silver' ? 'stamp-silver' : 'stamp-bronze';
-                    badge.className = `w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center ${cls}`;
-                    badge.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i>`;
-                    cell.appendChild(badge);
-                }
-
-                grid.appendChild(cell);
-            }
-
-            const streak = calculateStreak(stamps);
-            document.getElementById('stat-streak').textContent = streak;
-            document.getElementById('header-streak').textContent = streak;
-            document.getElementById('stat-gold').textContent = goldCount;
-            document.getElementById('stat-silver').textContent = silverCount;
-            document.getElementById('stat-bronze').textContent = bronzeCount;
-
-            lucide.createIcons();
-        }
-
-        function resetDemoData() {
-            if (confirm('スタンプの記録をすべてリセットしますか？')) {
-                localStorage.removeItem(STORAGE_KEY_STAMPS);
-                localStorage.removeItem(STORAGE_KEY_COUNTER);
-                renderCalendar();
-                updateCounterDisplay();
-                showToast('記録をリセットしました');
-            }
-        }
-
-        /* =========================================================
-           6. Lv.1 ② 60秒・用語スプリント（シャッフル＆振り返り対応）
-        ========================================================= */
-        let sprintTimerId = null;
-        let sprintTimeLeft = 60;
-        let sprintScore = 0;
-        let sprintCurrentItem = null;
-        let sprintDeck = [];
-        let sprintDeckIndex = 0;
-        let sprintLastQuestion = null;
-        let sprintHistory = [];
-
-        // フィッシャー–イェーツ法によるシャッフル
-        function shuffleArray(array) {
-            const arr = [...array];
-            for (let i = arr.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [arr[i], arr[j]] = [arr[j], arr[i]];
-            }
-            return arr;
-        }
-
-        function refillSprintDeck() {
-            sprintDeck = shuffleArray(SPRINT_QUESTIONS);
-            // 再シャッフル時に直前の問題と先頭が同じにならないよう調整
-            if (sprintLastQuestion && sprintDeck.length > 1 && sprintDeck[0].q === sprintLastQuestion.q) {
-                [sprintDeck[0], sprintDeck[1]] = [sprintDeck[1], sprintDeck[0]];
-            }
-            sprintDeckIndex = 0;
-        }
-
-        function resetSprintView() {
-            document.getElementById('sprint-start').classList.remove('hidden');
-            document.getElementById('sprint-play').classList.add('hidden');
-            document.getElementById('sprint-result').classList.add('hidden');
-            const best = localStorage.getItem(STORAGE_KEY_SPRINT_BEST) || '0';
-            document.getElementById('sprint-best-display').textContent = best;
-        }
-
-        function startSprint() {
-            sprintTimeLeft = 60;
-            sprintScore = 0;
-            sprintHistory = [];
-            sprintLastQuestion = null;
-            refillSprintDeck();
-
-            document.getElementById('sprint-score').textContent = '0';
-            document.getElementById('sprint-timer').textContent = '60';
-            document.getElementById('sprint-msg').textContent = '';
-            document.getElementById('sprint-start').classList.add('hidden');
-            document.getElementById('sprint-result').classList.add('hidden');
-            document.getElementById('sprint-play').classList.remove('hidden');
-
-            nextSprintQuestion(false);
-            document.getElementById('sprint-input').focus();
-
-            if (sprintTimerId) clearInterval(sprintTimerId);
-            sprintTimerId = setInterval(() => {
-                sprintTimeLeft--;
-                document.getElementById('sprint-timer').textContent = sprintTimeLeft;
-                if (sprintTimeLeft <= 0) {
-                    finishSprint();
-                }
-            }, 1000);
-        }
-
-        // recordAsPass: パスボタンから呼ばれた場合は履歴に×として記録する
-        function nextSprintQuestion(recordAsPass = true) {
-            if (recordAsPass && sprintCurrentItem) {
-                sprintHistory.push({
-                    subject: sprintCurrentItem.subject,
-                    q: sprintCurrentItem.q,
-                    userAns: '（パス）',
-                    correctAns: sprintCurrentItem.displayAns,
-                    isCorrect: false
-                });
-            }
-
-            if (sprintDeckIndex >= sprintDeck.length) {
-                refillSprintDeck();
-            }
-
-            sprintCurrentItem = sprintDeck[sprintDeckIndex];
-            sprintLastQuestion = sprintCurrentItem;
-            sprintDeckIndex++;
-
-            document.getElementById('sprint-subject').textContent = sprintCurrentItem.subject;
-            document.getElementById('sprint-question').textContent = sprintCurrentItem.q;
-            document.getElementById('sprint-hint-text').classList.add('hidden');
-            document.getElementById('sprint-input').value = '';
-            document.getElementById('sprint-input').focus();
-        }
-
-        function showSprintHint() {
-            if (!sprintCurrentItem) return;
-            const hint = document.getElementById('sprint-hint-text');
-            hint.textContent = `ヒント：${sprintCurrentItem.hint}`;
-            hint.classList.remove('hidden');
-        }
-
-        function submitSprintAnswer(e) {
-            e.preventDefault();
-            if (!sprintCurrentItem) return;
-            const val = document.getElementById('sprint-input').value.trim();
-            if (!val) return;
-
-            const normalized = val.toLowerCase();
-            const isCorrect = sprintCurrentItem.answers.some(a => a.toLowerCase() === normalized);
-            const msgEl = document.getElementById('sprint-msg');
-
-            // 履歴に記録
-            sprintHistory.push({
-                subject: sprintCurrentItem.subject,
-                q: sprintCurrentItem.q,
-                userAns: val,
-                correctAns: sprintCurrentItem.displayAns,
-                isCorrect: isCorrect
-            });
-
-            if (isCorrect) {
-                sprintScore++;
-                document.getElementById('sprint-score').textContent = sprintScore;
-                msgEl.textContent = '⭕ 正解！次！';
-                msgEl.className = 'font-bold h-5 text-emerald-600';
-                nextSprintQuestion(false);
-            } else {
-                msgEl.textContent = `❌ おしい！正解は「${sprintCurrentItem.displayAns}」`;
-                msgEl.className = 'font-bold h-5 text-rose-500';
-                nextSprintQuestion(false);
-            }
-        }
-
-        function finishSprint() {
-            clearInterval(sprintTimerId);
-            sprintTimerId = null;
-
-            const prevBest = parseInt(localStorage.getItem(STORAGE_KEY_SPRINT_BEST) || '0', 10);
-            const isNew = sprintScore > prevBest;
-            if (isNew) {
-                localStorage.setItem(STORAGE_KEY_SPRINT_BEST, String(sprintScore));
-            }
-
-            document.getElementById('sprint-play').classList.add('hidden');
-            document.getElementById('sprint-result').classList.remove('hidden');
-            document.getElementById('sprint-final-score').textContent = sprintScore;
-            document.getElementById('sprint-final-best').textContent = isNew ? sprintScore : prevBest;
-            document.getElementById('sprint-new-record').classList.toggle('hidden', !isNew);
-
-            renderSprintReview();
-            lucide.createIcons();
-        }
-
-        function renderSprintReview() {
-            const listEl = document.getElementById('sprint-review-list');
-            listEl.innerHTML = '';
-
-            if (sprintHistory.length === 0) {
-                listEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-4 bg-slate-50 rounded-xl">今回は解答した問題がありませんでした。</p>';
-                return;
-            }
-
-            sprintHistory.forEach((item) => {
-                const card = document.createElement('div');
-                card.className = `p-3 rounded-xl border text-xs sm:text-sm flex items-start gap-3 ${
-                    item.isCorrect
-                        ? 'bg-emerald-50/60 border-emerald-200'
-                        : 'bg-rose-50/60 border-rose-200'
-                }`;
-
-                const badge = document.createElement('div');
-                badge.className = `w-7 h-7 rounded-full flex items-center justify-center font-black shrink-0 text-sm ${
-                    item.isCorrect
-                        ? 'bg-emerald-500 text-white'
-                        : 'bg-rose-500 text-white'
-                }`;
-                badge.textContent = item.isCorrect ? '○' : '×';
-
-                const body = document.createElement('div');
-                body.className = 'flex-1 space-y-1';
-                body.innerHTML = `
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">${item.subject}</span>
-                        <span class="font-bold text-slate-800">${item.q}</span>
-                    </div>
-                    <div class="text-[11px] sm:text-xs flex flex-wrap gap-x-4 gap-y-0.5 text-slate-600">
-                        <span>あなた：<strong class="${item.isCorrect ? 'text-emerald-700' : 'text-rose-600'}">${item.userAns}</strong></span>
-                        <span>正答例：<strong class="text-slate-900">${item.correctAns}</strong></span>
-                    </div>
-                `;
-
-                card.appendChild(badge);
-                card.appendChild(body);
-                listEl.appendChild(card);
-            });
-        }
-
-        function checkGachaAnswer(selectedIdx) {
-            const item = gachaDeck[gachaIndex];
-            const isCorrect = selectedIdx === item.ans;
-            if (isCorrect) gachaScore++;
-
-            // 全ボタンを無効化
-            const btns = document.querySelectorAll('.gacha-choice-btn');
-            btns.forEach((btn, idx) => {
-                btn.disabled = true;
-                if (idx === item.ans) {
-                    btn.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-800');
-                } else if (idx === selectedIdx && !isCorrect) {
-                    btn.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-700');
-                }
-            });
-
-            const fb = document.getElementById('gacha-feedback');
-            fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'bg-rose-50', 'border-rose-300');
-            if (isCorrect) {
-                fb.classList.add('bg-emerald-50', 'border-emerald-300');
-                document.getElementById('gacha-fb-title').textContent = '⭕ 正解！ナイス！';
-                document.getElementById('gacha-fb-title').className = 'font-black text-emerald-700 text-base';
-            } else {
-                fb.classList.add('bg-rose-50', 'border-rose-300');
-                document.getElementById('gacha-fb-title').textContent = `❌ おしい！正解は「${item.choices[item.ans]}」`;
-                document.getElementById('gacha-fb-title').className = 'font-black text-rose-700 text-base';
-            }
-            document.getElementById('gacha-fb-desc').textContent = item.exp;
-            document.getElementById('gacha-next-btn').textContent = gachaIndex === 2 ? '結果を見る' : '次の問題へ';
-        }
-
-        function nextGachaQuestion() {
-            if (gachaIndex < 2) {
-                gachaIndex++;
-                renderGachaQuestion();
-            } else {
-                document.getElementById('gacha-quiz').classList.add('hidden');
-                document.getElementById('gacha-result').classList.remove('hidden');
-                document.getElementById('gacha-score').textContent = gachaScore;
-            }
-        }
-
-        /* =========================================================
-           6. Lv.1 ② 60秒・用語スプリント
-        ========================================================= */
-        let sprintTimerId = null;
-        let sprintTimeLeft = 60;
-        let sprintScore = 0;
-        let sprintCurrentItem = null;
-
-        function resetSprintView() {
-            document.getElementById('sprint-start').classList.remove('hidden');
-            document.getElementById('sprint-play').classList.add('hidden');
-            document.getElementById('sprint-result').classList.add('hidden');
-            const best = localStorage.getItem(STORAGE_KEY_SPRINT_BEST) || '0';
-            document.getElementById('sprint-best-display').textContent = best;
-        }
-
-        function startSprint() {
-            sprintTimeLeft = 60;
-            sprintScore = 0;
-            document.getElementById('sprint-score').textContent = '0';
-            document.getElementById('sprint-timer').textContent = '60';
-            document.getElementById('sprint-start').classList.add('hidden');
-            document.getElementById('sprint-result').classList.add('hidden');
-            document.getElementById('sprint-play').classList.remove('hidden');
-
-            nextSprintQuestion();
-            document.getElementById('sprint-input').focus();
-
-            if (sprintTimerId) clearInterval(sprintTimerId);
-            sprintTimerId = setInterval(() => {
-                sprintTimeLeft--;
-                document.getElementById('sprint-timer').textContent = sprintTimeLeft;
-                if (sprintTimeLeft <= 0) {
-                    finishSprint();
-                }
-            }, 1000);
-        }
-
-        function nextSprintQuestion() {
-            const idx = Math.floor(Math.random() * SPRINT_QUESTIONS.length);
-            sprintCurrentItem = SPRINT_QUESTIONS[idx];
-            document.getElementById('sprint-subject').textContent = sprintCurrentItem.subject;
-            document.getElementById('sprint-question').textContent = sprintCurrentItem.q;
-            document.getElementById('sprint-hint-text').classList.add('hidden');
-            document.getElementById('sprint-input').value = '';
-            document.getElementById('sprint-input').focus();
-        }
-
-        function showSprintHint() {
-            if (!sprintCurrentItem) return;
-            const hint = document.getElementById('sprint-hint-text');
-            hint.textContent = `ヒント：${sprintCurrentItem.hint}`;
-            hint.classList.remove('hidden');
-        }
-
-        function submitSprintAnswer(e) {
-            e.preventDefault();
-            if (!sprintCurrentItem) return;
-            const val = document.getElementById('sprint-input').value.trim();
-            if (!val) return;
-
-            const normalized = val.toLowerCase();
-            const isCorrect = sprintCurrentItem.answers.some(a => a.toLowerCase() === normalized);
-            const msgEl = document.getElementById('sprint-msg');
-
-            if (isCorrect) {
-                sprintScore++;
-                document.getElementById('sprint-score').textContent = sprintScore;
-                msgEl.textContent = '⭕ 正解！次！';
-                msgEl.className = 'font-bold h-5 text-emerald-600';
-                nextSprintQuestion();
-            } else {
-                msgEl.textContent = '❌ おしい！もう一度かパス！';
-                msgEl.className = 'font-bold h-5 text-rose-500';
-            }
-        }
-
-        function finishSprint() {
-            clearInterval(sprintTimerId);
-            sprintTimerId = null;
-
-            const prevBest = parseInt(localStorage.getItem(STORAGE_KEY_SPRINT_BEST) || '0', 10);
-            const isNew = sprintScore > prevBest;
-            if (isNew) {
-                localStorage.setItem(STORAGE_KEY_SPRINT_BEST, String(sprintScore));
-            }
-
-            document.getElementById('sprint-play').classList.add('hidden');
-            document.getElementById('sprint-result').classList.remove('hidden');
-            document.getElementById('sprint-final-score').textContent = sprintScore;
-            document.getElementById('sprint-final-best').textContent = isNew ? sprintScore : prevBest;
-            document.getElementById('sprint-new-record').classList.toggle('hidden', !isNew);
-        }
-
-        /* =========================================================
-           7. Lv.2 ③ 声で答える「高速・一問一答」
-        ========================================================= */
-        let voiceIndex = 0;
-        let voiceScore = 0;
-        let voiceTextMode = false;
-        let recognition = null;
-        let isRecording = false;
-
-        function resetVoiceView() {
-            document.getElementById('voice-start').classList.remove('hidden');
-            document.getElementById('voice-play').classList.add('hidden');
-            document.getElementById('voice-result').classList.add('hidden');
-        }
-
-        function startVoiceQuiz() {
-            voiceIndex = 0;
-            voiceScore = 0;
-            document.getElementById('voice-start').classList.add('hidden');
-            document.getElementById('voice-play').classList.remove('hidden');
-            renderVoiceQuestion();
-        }
-
-        function renderVoiceQuestion() {
-            const item = VOICE_QUESTIONS[voiceIndex];
-            document.getElementById('voice-subject').textContent = item.subject;
-            document.getElementById('voice-q-num').textContent = voiceIndex + 1;
-            document.getElementById('voice-question').textContent = item.q;
-            document.getElementById('voice-feedback').classList.add('hidden');
-            document.getElementById('mic-transcript').classList.add('hidden');
-            document.getElementById('mic-status').textContent = 'マイクボタンを押して答えてね';
-            document.getElementById('voice-text-input').value = '';
-        }
-
-        function toggleVoiceInputMode() {
-            voiceTextMode = !voiceTextMode;
-            document.getElementById('voice-mode-mic').classList.toggle('hidden', voiceTextMode);
-            document.getElementById('voice-mode-text').classList.toggle('hidden', !voiceTextMode);
-            document.getElementById('btn-toggle-voice-mode').textContent = voiceTextMode
-                ? 'マイク音声入力に戻す'
-                : 'テキストで入力する（代替モード）に切り替え';
-        }
-
-        function toggleSpeechRecognition() {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) {
-                document.getElementById('mic-status').textContent = 'このブラウザは音声認識に未対応です。テキスト入力を使ってください。';
-                return;
-            }
-
-            if (isRecording && recognition) {
-                recognition.stop();
-                return;
-            }
-
-            recognition = new SpeechRecognition();
-            recognition.lang = 'ja-JP';
-            recognition.interimResults = false;
-            recognition.maxAlternatives = 1;
-
-            const micBtn = document.getElementById('btn-mic');
-            const status = document.getElementById('mic-status');
-
-            recognition.onstart = () => {
-                isRecording = true;
-                micBtn.classList.add('bg-rose-500', 'mic-recording');
-                micBtn.classList.remove('bg-indigo-600');
-                status.textContent = '聞き取り中… 声を出して答えてね！';
-            };
-
-            recognition.onresult = (event) => {
-                const transcript = event.results[0][0].transcript;
-                const trEl = document.getElementById('mic-transcript');
-                trEl.textContent = `認識された言葉：「${transcript}」`;
-                trEl.classList.remove('hidden');
-                judgeVoiceAnswer(transcript);
-            };
-
-            recognition.onerror = () => {
-                status.textContent = 'うまく聞き取れませんでした。もう一度押すかテキスト入力を使ってね。';
-            };
-
-            recognition.onend = () => {
-                isRecording = false;
-                micBtn.classList.remove('bg-rose-500', 'mic-recording');
-                micBtn.classList.add('bg-indigo-600');
-            };
-
-            recognition.start();
-        }
-
-        function submitVoiceTextAnswer(e) {
-            e.preventDefault();
-            const val = document.getElementById('voice-text-input').value.trim();
-            if (!val) return;
-            judgeVoiceAnswer(val);
-        }
-
-        function judgeVoiceAnswer(inputText) {
-            const item = VOICE_QUESTIONS[voiceIndex];
-            const clean = inputText.toLowerCase().replace(/\s|。|、/g, '');
-            const isCorrect = item.answers.some(ans => clean.includes(ans.toLowerCase()));
-            if (isCorrect) voiceScore++;
-
-            const fb = document.getElementById('voice-feedback');
-            fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'bg-rose-50', 'border-rose-300');
-            if (isCorrect) {
-                fb.classList.add('bg-emerald-50', 'border-emerald-300');
-                document.getElementById('voice-fb-title').textContent = '⭕ 正解！バッチリ！';
-                document.getElementById('voice-fb-title').className = 'font-black text-emerald-700 text-base';
-            } else {
-                fb.classList.add('bg-rose-50', 'border-rose-300');
-                document.getElementById('voice-fb-title').textContent = '❌ おしい！';
-                document.getElementById('voice-fb-title').className = 'font-black text-rose-700 text-base';
-            }
-            document.getElementById('voice-fb-desc').textContent = `解答例：${item.displayAns}`;
-        }
-
-        function nextVoiceQuestion() {
-            if (voiceIndex < VOICE_QUESTIONS.length - 1) {
-                voiceIndex++;
-                renderVoiceQuestion();
-            } else {
-                document.getElementById('voice-play').classList.add('hidden');
-                document.getElementById('voice-result').classList.remove('hidden');
-                document.getElementById('voice-score').textContent = voiceScore;
-            }
-        }
-
-        /* =========================================================
-           8. Lv.3 ④ ノート1ページ・自主学習ジェネレーター
-        ========================================================= */
-        let selectedGrade = '中1';
-        let selectedSubject = '数学';
-
-        function initNoteView() {
-            selectGrade(selectedGrade);
-            selectSubject(selectedSubject);
-        }
-
-        function selectGrade(grade) {
-            selectedGrade = grade;
-            document.querySelectorAll('.grade-btn').forEach(btn => {
-                const active = btn.dataset.grade === grade;
-                btn.className = `grade-btn flex-1 py-2.5 rounded-xl font-bold text-sm border-2 transition ${
-                    active ? 'bg-yellow-400 border-yellow-500 text-yellow-950 shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`;
-            });
-            renderNoteUnits();
-        }
-
-        function selectSubject(subject) {
-            selectedSubject = subject;
-            document.querySelectorAll('.subject-btn').forEach(btn => {
-                const active = btn.dataset.subject === subject;
-                btn.className = `subject-btn px-4 py-2 rounded-xl font-bold text-sm border-2 transition ${
-                    active ? 'bg-indigo-600 border-indigo-700 text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`;
-            });
-            renderNoteUnits();
-        }
-
-        function renderNoteUnits() {
-            const listEl = document.getElementById('note-unit-list');
-            listEl.innerHTML = '';
-            document.getElementById('note-sheet-container').classList.add('hidden');
-
-            const units = (NOTE_DB[selectedGrade] && NOTE_DB[selectedGrade][selectedSubject]) || [];
-            if (units.length === 0) {
-                listEl.innerHTML = '<p class="text-xs text-slate-400">この組み合わせの単元は準備中です。</p>';
-                return;
-            }
-
-            units.forEach((unit, idx) => {
-                const btn = document.createElement('button');
-                btn.className = 'text-left p-3.5 rounded-xl border-2 border-slate-200 hover:border-yellow-400 hover:bg-yellow-50 font-bold text-sm text-slate-800 transition flex items-center justify-between';
-                btn.innerHTML = `<span>${unit.title}</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>`;
-                btn.onclick = () => showNoteSheet(unit);
-                listEl.appendChild(btn);
-            });
-            lucide.createIcons();
-        }
-
-        function showNoteSheet(unit) {
-            const today = new Date();
-            document.getElementById('note-meta-badge').textContent = `${selectedGrade} ${selectedSubject}`;
-            document.getElementById('note-title').textContent = unit.title;
-            document.getElementById('note-date').textContent = `${today.getFullYear()}/${today.getMonth() + 1}/${today.getDate()}`;
-            document.getElementById('note-goal').textContent = unit.goal;
-
-            const qList = document.getElementById('note-questions');
-            const aList = document.getElementById('note-answers-list');
-            qList.innerHTML = '';
-            aList.innerHTML = '';
-
-            unit.items.forEach(item => {
-                const liQ = document.createElement('li');
-                liQ.className = 'font-bold text-slate-800';
-                liQ.textContent = item.q;
-                qList.appendChild(liQ);
-
-                const liA = document.createElement('li');
-                liA.innerHTML = `<span class="font-black text-emerald-700">${item.a}</span><br><span class="text-xs text-slate-600 ml-4">${item.exp}</span>`;
-                aList.appendChild(liA);
-            });
-
-            document.getElementById('note-answers-box').classList.add('hidden');
-            document.getElementById('note-sheet-container').classList.remove('hidden');
-            document.getElementById('note-sheet-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-
-        function toggleNoteAnswers() {
-            const box = document.getElementById('note-answers-box');
-            box.classList.toggle('hidden');
-            if (!box.classList.contains('hidden')) {
-                box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-        }
-
-        /* =========================================================
-           初期化
-        ========================================================= */
-        window.addEventListener('DOMContentLoaded', () => {
-            lucide.createIcons();
-            renderCalendar();
-            updateCounterDisplay();
-        });
-    </script>
-</body>
-</html>
+      },
+      '中2': {
+        '数学': {
+          '連立方程式の基礎': [
+            { q: 'x + y = 7, x - y = 3', a: 'x = 5, y = 2', e: '2つの式を足すと 2x = 10 より x = 5。' },
+            { q: '2x + y = 9, x + y = 5', a: 'x = 4, y = 1', e: '上の式から下の式を引くと x = 4。' },
