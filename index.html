@@ -1039,3 +1039,90 @@
           '連立方程式の基礎': [
             { q: 'x + y = 7, x - y = 3', a: 'x = 5, y = 2', e: '2つの式を足すと 2x = 10 より x = 5。' },
             { q: '2x + y = 9, x + y = 5', a: 'x = 4, y = 1', e: '上の式から下の式を引くと x = 4。' },
+            { q: 'y = 2x, x + y = 9', a: 'x = 3, y = 6', e: '代入法で x + 2x = 9 → 3x = 9。' },
+            { q: '3x - y = 5, x + y = 7', a: 'x = 3, y = 4', e: '2つの式を足すと 4x = 12 より x = 3。' },
+            { q: 'x = y + 2, x + y = 10', a: 'x = 6, y = 4', e: '代入して (y+2) + y = 10 → 2y = 8。' }
+          ]
+        },
+        '英語': {
+          '過去進行形': [
+            { q: '私はそのとき本を読んでいました。', a: 'I was reading a book then.', e: '過去進行形は was/were + -ing です。' },
+            { q: '彼らは昨日サッカーをしていました。', a: 'They were playing soccer yesterday.', e: '主語がTheyなのでwereを使います。' },
+            { q: 'あなたは7時に勉強していましたか。', a: 'Were you studying at seven?', e: 'wereを文頭に出して疑問文にします。' },
+            { q: '彼女は料理をしていませんでした。', a: 'She was not cooking.', e: 'wasの後ろにnotを置きます。' },
+            { q: 'そのとき雨が降っていました。', a: 'It was raining then.', e: '天候の主語はItを使います。' }
+          ]
+        }
+      },
+      '中3': {
+        '数学': {
+          '展開と因数分解': [
+            { q: '(x + 3)(x + 5) を展開せよ。', a: 'x² + 8x + 15', e: '和が8、積が15になります。' },
+            { q: '(x - 4)² を展開せよ。', a: 'x² - 8x + 16', e: '(a-b)² = a² - 2ab + b² を使います。' },
+            { q: 'x² + 7x + 12 を因数分解せよ。', a: '(x + 3)(x + 4)', e: 'かけて12、足して7になる2数は3と4です。' },
+            { q: 'x² - 9 を因数分解せよ。', a: '(x + 3)(x - 3)', e: '和と差の積の公式を使います。' },
+            { q: 'x² - 10x + 25 を因数分解せよ。', a: '(x - 5)²', e: '25は5の2乗、-10は2×(-5)です。' }
+          ]
+        },
+        '英語': {
+          '現在完了形（継続・経験）': [
+            { q: '私は3年間大阪に住んでいます。', a: 'I have lived in Osaka for three years.', e: '継続は have + 過去分詞 + for(期間)。' },
+            { q: 'あなたは京都に行ったことがありますか。', a: 'Have you ever been to Kyoto?', e: '「〜へ行ったことがある」は have been to 〜。' },
+            { q: '彼は昨日からずっと忙しいです。', a: 'He has been busy since yesterday.', e: '「〜からずっと」は since を使います。' },
+            { q: '私は一度もその映画を見たことがありません。', a: 'I have never seen the movie.', e: '「一度も〜ない」は never を使います。' },
+            { q: '私たちは先週からずっと友達です。', a: 'We have been friends since last week.', e: '主語Weなのでhaveを使います。' }
+          ]
+        }
+      }
+    };
+
+    function startNotebookGen() {
+      document.getElementById('nb-select').classList.remove('hidden');
+      document.getElementById('nb-sheet').classList.add('hidden');
+      updateUnits();
+      showView('notebook');
+    }
+
+    function updateUnits() {
+      const g = document.getElementById('nb-grade').value;
+      const s = document.getElementById('nb-subject').value;
+      const unitSelect = document.getElementById('nb-unit');
+      const units = Object.keys((nbData[g] && nbData[g][s]) || {});
+      unitSelect.innerHTML = units.map(u => `<option value="${u}">${u}</option>`).join('');
+    }
+
+    function generateNotebook() {
+      const g = document.getElementById('nb-grade').value;
+      const s = document.getElementById('nb-subject').value;
+      const u = document.getElementById('nb-unit').value;
+      const items = nbData[g][s][u];
+
+      document.getElementById('nb-title').textContent = `${g} ${s}：${u}`;
+      const d = new Date();
+      document.getElementById('nb-date').textContent = `${d.getMonth() + 1}月${d.getDate()}日`;
+
+      document.getElementById('nb-questions').innerHTML = items.map(it => `<li>${it.q}</li>`).join('');
+      document.getElementById('nb-answer-list').innerHTML = items.map(it => `<li><strong>${it.a}</strong><br><span class="text-xs text-slate-600">${it.e}</span></li>`).join('');
+
+      document.getElementById('nb-answers').classList.add('hidden');
+      document.getElementById('nb-ans-btn').textContent = '解答・解説を表示する';
+      document.getElementById('nb-select').classList.add('hidden');
+      document.getElementById('nb-sheet').classList.remove('hidden');
+    }
+
+    function toggleNotebookAnswers() {
+      const box = document.getElementById('nb-answers');
+      const hidden = box.classList.toggle('hidden');
+      document.getElementById('nb-ans-btn').textContent = hidden ? '解答・解説を表示する' : '解答・解説を閉じる';
+    }
+
+    function completeNotebook() {
+      awardStamp('gold');
+      showView('home');
+    }
+
+    // 初期化
+    renderCalendar();
+  </script>
+</body>
+</html>
